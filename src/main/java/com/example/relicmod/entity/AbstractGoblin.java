@@ -9,6 +9,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -30,11 +32,26 @@ public abstract class AbstractGoblin extends Monster {
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
+    /** 모델이 쓰는 팔 자세: 0 기본(할퀴기) / 1 투창 / 2 단검(웅크림) / 3 방망이 */
+    public int getArmStyle() {
+        return 0;
+    }
+
+    /** 큰 공격 전 예고 동작 중인지 (모델이 팔을 번쩍 들 때 사용) */
+    public boolean isWindingUp() {
+        return false;
+    }
+
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         MobSpawnType reason, @Nullable SpawnGroupData data,
                                         @Nullable CompoundTag tag) {
         data = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        // 개체마다 속도가 달라요 (±10%) - 무리가 한 줄로 안 뭉치고 제각각 움직여요
+        AttributeInstance speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.setBaseValue(speed.getBaseValue() * (0.9D + this.random.nextDouble() * 0.2D));
+        }
         this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
         return data;
     }

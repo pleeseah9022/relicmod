@@ -16,7 +16,7 @@ public class GoblinRenderer<T extends AbstractGoblin> extends MobRenderer<T, Gob
 
     public GoblinRenderer(EntityRendererProvider.Context ctx, ModelLayerLocation layer,
                           String textureName, float scale, float shadow) {
-        super(ctx, new GoblinModel<T>(ctx.bakeLayer(layer)), shadow);
+        super(ctx, new GoblinModel<T>(ctx.bakeLayer(layer), layer == GoblinModel.ORC_LAYER), shadow);
         this.texture = new ResourceLocation(RelicMod.MODID, "textures/entity/" + textureName + ".png");
         this.scale = scale;
         this.addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));

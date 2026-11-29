@@ -1,11 +1,14 @@
 package com.example.relicmod.entity;
 
 import com.example.relicmod.registry.ModItems;
+import com.example.relicmod.ai.CircleStrafeGoal;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -29,8 +32,8 @@ public class GoblinRogue extends AbstractGoblin {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 10.0)
-                .add(Attributes.ATTACK_DAMAGE, 2.5)
+                .add(Attributes.MAX_HEALTH, 14.0)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.42)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
     }
@@ -39,11 +42,17 @@ public class GoblinRogue extends AbstractGoblin {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FleeAfterHitGoal(this, 1.4D));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, false));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.9));
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D));
+        this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.35, false));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         addPackTargets();
+    }
+
+    @Override
+    public int getArmStyle() {
+        return 2;
     }
 
     @Override
@@ -61,7 +70,21 @@ public class GoblinRogue extends AbstractGoblin {
         return hit;
     }
 
-    /** 타겟에서 멀어지는 쪽으로 달리는 AI */
+    // 플레이어에게 한 대 맞으면 놀라서 도망쳐요
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean result = super.hurt(source, amount);
+        if (result && source.getEntity() instanceof Player) {
+            this.fleeTicks = 50 + this.random.nextInt(30);
+        }
+        return result;
+    }
+
+    private LivingEntity getThreat() {
+        return this.getTarget() != null ? this.getTarget() : this.getLastHurtByMob();
+    }
+
+    /** 위협(타겟 또는 나를 때린 상대)에게서 멀어지는 쪽으로 달리는 AI */
     static class FleeAfterHitGoal extends Goal {
         private final GoblinRogue mob;
         private final double speed;
@@ -74,7 +97,7 @@ public class GoblinRogue extends AbstractGoblin {
 
         @Override
         public boolean canUse() {
-            if (mob.getTarget() == null) {
+            if (mob.getThreat() == null) {
                 mob.fleeTicks = 0;
                 return false;
             }
@@ -83,7 +106,7 @@ public class GoblinRogue extends AbstractGoblin {
 
         @Override
         public boolean canContinueToUse() {
-            return mob.getTarget() != null && mob.fleeTicks > 0;
+            return mob.getThreat() != null && mob.fleeTicks > 0;
         }
 
         @Override
@@ -100,8 +123,9 @@ public class GoblinRogue extends AbstractGoblin {
         }
 
         private void runAway() {
-            if (mob.getTarget() == null) return;
-            Vec3 away = DefaultRandomPos.getPosAway(mob, 10, 5, mob.getTarget().position());
+            LivingEntity threat = mob.getThreat();
+            if (threat == null) return;
+            Vec3 away = DefaultRandomPos.getPosAway(mob, 10, 5, threat.position());
             if (away != null) {
                 mob.getNavigation().moveTo(away.x, away.y, away.z, speed);
             }

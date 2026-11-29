@@ -19,6 +19,8 @@ public class ModItems {
     // 고블린 무기 (몹이 들고 있고, 가끔 드롭돼요)
     public static final RegistryObject<Item> GOBLIN_SPEAR = ITEMS.register("goblin_spear",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GOBLIN_CLUB = ITEMS.register("goblin_club",
+            () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> GOBLIN_DAGGER = ITEMS.register("goblin_dagger",
             () -> new Item(new Item.Properties()));
 

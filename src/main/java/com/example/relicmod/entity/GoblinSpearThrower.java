@@ -46,6 +46,31 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
         addPackTargets();
     }
 
+    private int strafeTimer;
+    private int strafeDir = 1;
+
+    @Override
+    public int getArmStyle() {
+        return 1;
+    }
+
+    // 던지는 사이사이 좌우로 어슬렁거리며 조준을 흐트러뜨려요
+    @Override
+    public void aiStep() {
+        LivingEntity target = this.getTarget();
+        if (target != null && this.isAggressive()) {
+            double dist = this.distanceTo(target);
+            if (dist > 6.5D && dist < 14.0D) {
+                if (--this.strafeTimer <= 0) {
+                    this.strafeDir = this.random.nextBoolean() ? 1 : -1;
+                    this.strafeTimer = 20 + this.random.nextInt(30);
+                }
+                this.getMoveControl().strafe(0.0F, 0.5F * this.strafeDir);
+            }
+        }
+        super.aiStep();
+    }
+
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.GOBLIN_SPEAR.get()));
