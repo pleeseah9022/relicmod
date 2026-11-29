@@ -3,16 +3,6 @@
   "item.relicmod.guardian_heart": "수호자의 심장",
   "item.relicmod.guardian_heart.tooltip1": "§7우클릭: 재생 II + 흡수 II (쿨타임 30초)",
   "item.relicmod.guardian_heart.tooltip2": "§7보조 손에 들면: 저항 I",
-  "item.relicmod.goblin_spear": "고블린 창",
-  "item.relicmod.goblin_dagger": "고블린 단검",
-  "item.relicmod.goblin_club": "고블린 방망이",
   "item.relicmod.goblin_spawn_egg": "고블린 스폰 알",
-  "item.relicmod.goblin_spear_thrower_spawn_egg": "투창 고블린 스폰 알",
-  "item.relicmod.goblin_rogue_spawn_egg": "단검 고블린 스폰 알",
-  "item.relicmod.goblin_brute_spawn_egg": "오크 고블린 스폰 알",
-  "entity.relicmod.goblin": "고블린",
-  "entity.relicmod.goblin_spear_thrower": "투창 고블린",
-  "entity.relicmod.goblin_rogue": "단검 고블린",
-  "entity.relicmod.goblin_brute": "오크 고블린",
-  "entity.relicmod.goblin_spear": "고블린 창"
+  "entity.relicmod.goblin": "고블린"
 }

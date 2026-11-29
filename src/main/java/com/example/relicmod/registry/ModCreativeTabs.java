@@ -17,13 +17,7 @@ public class ModCreativeTabs {
                     .icon(() -> ModItems.GUARDIAN_HEART.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(ModItems.GUARDIAN_HEART.get());
-                        output.accept(ModItems.GOBLIN_SPEAR.get());
-                        output.accept(ModItems.GOBLIN_DAGGER.get());
-                        output.accept(ModItems.GOBLIN_CLUB.get());
                         output.accept(ModItems.GOBLIN_SPAWN_EGG.get());
-                        output.accept(ModItems.GOBLIN_SPEAR_THROWER_SPAWN_EGG.get());
-                        output.accept(ModItems.GOBLIN_ROGUE_SPAWN_EGG.get());
-                        output.accept(ModItems.GOBLIN_BRUTE_SPAWN_EGG.get());
                     })
                     .build());
 }
