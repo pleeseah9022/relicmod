@@ -1,8 +1,0 @@
-{
-  "itemGroup.relicmod": "Relic Mod",
-  "item.relicmod.guardian_heart": "Guardian's Heart",
-  "item.relicmod.guardian_heart.tooltip1": "§7Right-click: Regeneration II + Absorption II (30s cooldown)",
-  "item.relicmod.guardian_heart.tooltip2": "§7Hold in off-hand: Resistance I",
-  "item.relicmod.goblin_spawn_egg": "Goblin Spawn Egg",
-  "entity.relicmod.goblin": "Goblin"
-}
