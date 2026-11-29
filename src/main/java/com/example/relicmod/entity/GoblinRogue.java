@@ -1,0 +1,110 @@
+package com.example.relicmod.entity;
+
+import com.example.relicmod.registry.ModItems;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+
+/** 단검 고블린: 한 번 찌르고 도망갔다가 다시 돌아와 찌르는 치고 빠지기 몹 */
+public class GoblinRogue extends AbstractGoblin {
+    private int fleeTicks;
+
+    public GoblinRogue(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        this.xpReward = 7;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 10.0)
+                .add(Attributes.ATTACK_DAMAGE, 2.5)
+                .add(Attributes.MOVEMENT_SPEED, 0.42)
+                .add(Attributes.FOLLOW_RANGE, 24.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new FleeAfterHitGoal(this, 1.4D));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, false));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        addPackTargets();
+    }
+
+    @Override
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.GOBLIN_DAGGER.get()));
+    }
+
+    // 공격이 맞으면 1.5~2.5초 동안 도망쳐요
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) {
+            this.fleeTicks = 30 + this.random.nextInt(20);
+        }
+        return hit;
+    }
+
+    /** 타겟에서 멀어지는 쪽으로 달리는 AI */
+    static class FleeAfterHitGoal extends Goal {
+        private final GoblinRogue mob;
+        private final double speed;
+
+        FleeAfterHitGoal(GoblinRogue mob, double speed) {
+            this.mob = mob;
+            this.speed = speed;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.getTarget() == null) {
+                mob.fleeTicks = 0;
+                return false;
+            }
+            return mob.fleeTicks > 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.getTarget() != null && mob.fleeTicks > 0;
+        }
+
+        @Override
+        public void start() {
+            runAway();
+        }
+
+        @Override
+        public void tick() {
+            mob.fleeTicks--;
+            if (mob.getNavigation().isDone()) {
+                runAway();
+            }
+        }
+
+        private void runAway() {
+            if (mob.getTarget() == null) return;
+            Vec3 away = DefaultRandomPos.getPosAway(mob, 10, 5, mob.getTarget().position());
+            if (away != null) {
+                mob.getNavigation().moveTo(away.x, away.y, away.z, speed);
+            }
+        }
+    }
+}

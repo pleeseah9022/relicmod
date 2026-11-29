@@ -3,6 +3,15 @@
   "item.relicmod.guardian_heart": "Guardian's Heart",
   "item.relicmod.guardian_heart.tooltip1": "§7Right-click: Regeneration II + Absorption II (30s cooldown)",
   "item.relicmod.guardian_heart.tooltip2": "§7Hold in off-hand: Resistance I",
+  "item.relicmod.goblin_spear": "Goblin Spear",
+  "item.relicmod.goblin_dagger": "Goblin Dagger",
   "item.relicmod.goblin_spawn_egg": "Goblin Spawn Egg",
-  "entity.relicmod.goblin": "Goblin"
+  "item.relicmod.goblin_spear_thrower_spawn_egg": "Goblin Spear Thrower Spawn Egg",
+  "item.relicmod.goblin_rogue_spawn_egg": "Goblin Rogue Spawn Egg",
+  "item.relicmod.goblin_brute_spawn_egg": "Goblin Brute Spawn Egg",
+  "entity.relicmod.goblin": "Goblin",
+  "entity.relicmod.goblin_spear_thrower": "Goblin Spear Thrower",
+  "entity.relicmod.goblin_rogue": "Goblin Rogue",
+  "entity.relicmod.goblin_brute": "Goblin Brute",
+  "entity.relicmod.goblin_spear": "Goblin Spear"
 }
