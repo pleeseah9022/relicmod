@@ -32,8 +32,6 @@ public class ClientModEvents {
 
         event.registerEntityRenderer(ModEntities.GOBLIN_SPEAR.get(),
                 ctx -> new ThrownWeaponRenderer<GoblinSpear>(ctx, ModItems.GOBLIN_SPEAR, 1.8F));
-        event.registerEntityRenderer(ModEntities.GOBLIN_THROWN_DAGGER.get(),
-                ctx -> new ThrownWeaponRenderer<GoblinThrownDagger>(ctx, ModItems.GOBLIN_DAGGER, 1.3F));
         event.registerEntityRenderer(ModEntities.THROWN_BOULDER.get(), ThrownBoulderRenderer::new);
     }
 }

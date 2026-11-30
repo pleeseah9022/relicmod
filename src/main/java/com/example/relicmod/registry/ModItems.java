@@ -23,7 +23,7 @@ public class ModItems {
     public static final RegistryObject<Item> GOBLIN_SPEAR = ITEMS.register("goblin_spear",
             () -> new GoblinSpearItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> GOBLIN_DAGGER = ITEMS.register("goblin_dagger",
-            () -> new GoblinDaggerItem(new Item.Properties().stacksTo(16)));
+            () -> new GoblinDaggerItem(new Item.Properties().durability(200)));
     public static final RegistryObject<Item> GOBLIN_CLUB = ITEMS.register("goblin_club",
             () -> new GoblinClubItem(new Item.Properties().durability(250)));
 

@@ -73,10 +73,7 @@ public class GoblinHeldItemLayer<T extends AbstractGoblin> extends RenderLayer<T
                 }
             }
             case DAGGER -> {
-                if (p > 0.0F && thrown) {
-                    if (p > 0.4F) return;
-                    tilt = Mth.lerp(p / 0.4F, 0.2F, 1.5F);      // 손목 스냅으로 휙
-                } else if (p > 0.0F) {
+                if (p > 0.0F) {
                     float ease = p * p * (3.0F - 2.0F * p);
                     tilt = Mth.lerp(ease, 0.4F, 2.2F);          // 위에서 아래로 베기
                     thrust = Mth.sin(p * PI) * 4.0F;

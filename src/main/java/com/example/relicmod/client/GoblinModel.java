@@ -251,12 +251,8 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
                     this.rightArm.xRot -= s * 0.4F;            // 찌르기: 팔은 앞으로 곧게
                 }
             } else if (style == 2) {
-                if (entity.isThrowSwing()) {
-                    this.rightArm.xRot -= s * 0.8F;            // 손목 스냅
-                } else {
-                    this.rightArm.xRot -= s * 1.0F;            // 베기
-                    this.leftArm.xRot += s * 0.8F;             // 반대 팔은 균형을 잡으며 뒤로
-                }
+                this.rightArm.xRot -= s * 1.0F;            // 베기
+                this.leftArm.xRot += s * 0.8F;             // 반대 팔은 균형을 잡으며 뒤로
             } else if (style == 3) {
                 this.rightArm.xRot = Mth.lerp(ease, -2.6F, 0.3F);  // 두 팔로 방망이를 내리찍음
                 this.leftArm.xRot = Mth.lerp(ease, -2.6F, 0.2F);

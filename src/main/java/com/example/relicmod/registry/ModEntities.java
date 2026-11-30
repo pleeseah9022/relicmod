@@ -32,12 +32,6 @@ public class ModEntities {
                     EntityType.Builder.of(GoblinBrute::new, MobCategory.MONSTER)
                             .sized(0.9f, 1.95f).clientTrackingRange(8).build("goblin_brute"));
 
-    public static final RegistryObject<EntityType<GoblinThrownDagger>> GOBLIN_THROWN_DAGGER =
-            ENTITIES.register("goblin_thrown_dagger", () ->
-                    EntityType.Builder.<GoblinThrownDagger>of(GoblinThrownDagger::new, MobCategory.MISC)
-                            .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(20)
-                            .build("goblin_thrown_dagger"));
-
     public static final RegistryObject<EntityType<ThrownBoulder>> THROWN_BOULDER =
             ENTITIES.register("thrown_boulder", () ->
                     EntityType.Builder.<ThrownBoulder>of(ThrownBoulder::new, MobCategory.MISC)
