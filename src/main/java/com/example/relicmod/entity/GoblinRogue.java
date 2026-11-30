@@ -2,6 +2,9 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.ai.CircleStrafeGoal;
 import com.example.relicmod.registry.ModItems;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -64,6 +67,20 @@ public class GoblinRogue extends AbstractGoblin {
         addPackTargets();
     }
 
+    private static final EntityDataAccessor<Boolean> THROW_SWING =
+            SynchedEntityData.defineId(GoblinRogue.class, EntityDataSerializers.BOOLEAN);
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(THROW_SWING, false);
+    }
+
+    @Override
+    public boolean isThrowSwing() {
+        return this.entityData.get(THROW_SWING);
+    }
+
     @Override
     public int getArmStyle() {
         return 2;
@@ -85,6 +102,7 @@ public class GoblinRogue extends AbstractGoblin {
     // 3번 찌르면 1.5~3초 동안 도망쳐요
     @Override
     public boolean doHurtTarget(Entity target) {
+        this.entityData.set(THROW_SWING, false); // 베기
         boolean hit = super.doHurtTarget(target);
         if (hit) {
             this.hitsLanded++;
@@ -108,6 +126,7 @@ public class GoblinRogue extends AbstractGoblin {
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         dagger.shoot(dx, dy + horizontal * 0.15D, dz, 1.6F,
                 (float) (10 - this.level().getDifficulty().getId() * 3));
+        this.entityData.set(THROW_SWING, true); // 던지기
         this.swing(InteractionHand.MAIN_HAND);
         this.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.4F);
         this.level().addFreshEntity(dagger);

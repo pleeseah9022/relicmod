@@ -15,7 +15,20 @@
   "entity.relicmod.goblin_rogue": "단검 고블린",
   "entity.relicmod.goblin_brute": "오크 고블린",
   "entity.relicmod.goblin_spear": "고블린 창",
-  "item.relicmod.goblin_spear.tooltip": "§7우클릭: 창 던지기 (맞힌 창은 주울 수 있어요)",
   "entity.relicmod.goblin_thrown_dagger": "던진 단검",
-  "entity.relicmod.thrown_boulder": "바위"
+  "entity.relicmod.thrown_boulder": "바위",
+  "tooltip.relicmod.hint": "§8[Shift] 능력   [Ctrl] 설명",
+  "item.relicmod.goblin_spear.ability1": "§e우클릭 길게 누르기§7: 창 던지기",
+  "item.relicmod.goblin_spear.ability2": "§7오래 당길수록 더 멀리, 더 강하게 날아가요",
+  "item.relicmod.goblin_spear.ability3": "§7맞히거나 땅에 박힌 창은 주워서 다시 쓸 수 있어요",
+  "item.relicmod.goblin_spear.lore1": "§8투창 고블린이 쓰는 긴 창. 멀리서는 던지고 가까우면 찌릅니다.",
+  "item.relicmod.goblin_dagger.ability1": "§e우클릭§7: 단검 던지기",
+  "item.relicmod.goblin_dagger.ability2": "§7공격 속도가 아주 빨라 연속으로 베기 좋아요",
+  "item.relicmod.goblin_dagger.ability3": "§7던진 단검은 주워서 다시 쓸 수 있어요",
+  "item.relicmod.goblin_dagger.lore1": "§8단검 고블린이 쓰는 칼. 던지기도, 베기도 합니다.",
+  "item.relicmod.goblin_club.ability1": "§e우클릭§7: 땅 내려치기 (충격파 + 지면 진동, 쿨타임 8초)",
+  "item.relicmod.goblin_club.ability2": "§e내려친 뒤 3초 안에 우클릭§7: 땅에서 바위를 뽑아 던지기",
+  "item.relicmod.goblin_club.ability3": "§7공격 속도는 느리지만 한 방이 묵직해요",
+  "item.relicmod.goblin_club.lore1": "§8오크 고블린이 휘두르는 큼직한 나무 방망이.",
+  "item.relicmod.goblin_club.cooldown": "§c아직 내려치기를 쓸 수 없어요"
 }

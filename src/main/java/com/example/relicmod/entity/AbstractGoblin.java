@@ -42,6 +42,11 @@ public abstract class AbstractGoblin extends Monster {
         return false;
     }
 
+    /** 지금 하는 팔 휘두르기가 '던지기'인지 (false면 찌르기/베기) */
+    public boolean isThrowSwing() {
+        return false;
+    }
+
     /** 허리를 숙여 바닥의 무언가를 줍는 중인지 */
     public boolean isPickingUp() {
         return false;

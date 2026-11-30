@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
-/** 오크 고블린이 던지는 큰 바위: 어디든 부딪히면 부서지며 주변에 범위 피해 */
+/** 큰 바위: 어디든 부딪히면 부서지며 주변에 범위 피해. 오크가 던지면 고블린은 안 맞고, 플레이어가 던지면 던진 본인만 안 맞아요 */
 public class ThrownBoulder extends ThrowableProjectile {
 
     public ThrownBoulder(EntityType<? extends ThrownBoulder> type, Level level) {
@@ -36,9 +36,18 @@ public class ThrownBoulder extends ThrowableProjectile {
         return 0.05F; // 무거워서 포물선이 크게 휘어요
     }
 
+    /** 맞히지 않는 대상 */
+    private boolean isFriendly(Entity other) {
+        Entity owner = this.getOwner();
+        if (owner instanceof AbstractGoblin) {
+            return other instanceof AbstractGoblin;
+        }
+        return other == owner;
+    }
+
     @Override
     protected boolean canHitEntity(Entity target) {
-        return !(target instanceof AbstractGoblin) && super.canHitEntity(target);
+        return !isFriendly(target) && super.canHitEntity(target);
     }
 
     @Override
@@ -46,10 +55,8 @@ public class ThrownBoulder extends ThrowableProjectile {
         super.onHit(result);
         Level level = this.level();
         if (level instanceof ServerLevel server) {
-            // 부서지는 순간 반경 2.5칸 안의 대상에게 범위 피해
             AABB box = this.getBoundingBox().inflate(2.2D);
-            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box,
-                    e -> !(e instanceof AbstractGoblin))) {
+            for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box, e -> !isFriendly(e))) {
                 if (victim.distanceTo(this) > 2.6F) continue;
                 victim.hurt(level.damageSources().thrown(this, this.getOwner()), 8.0F);
             }

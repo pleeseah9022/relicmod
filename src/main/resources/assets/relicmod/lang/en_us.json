@@ -15,7 +15,20 @@
   "entity.relicmod.goblin_rogue": "Goblin Rogue",
   "entity.relicmod.goblin_brute": "Goblin Brute",
   "entity.relicmod.goblin_spear": "Goblin Spear",
-  "item.relicmod.goblin_spear.tooltip": "§7Right-click: throw (can be picked up again)",
   "entity.relicmod.goblin_thrown_dagger": "Thrown Dagger",
-  "entity.relicmod.thrown_boulder": "Boulder"
+  "entity.relicmod.thrown_boulder": "Boulder",
+  "tooltip.relicmod.hint": "§8[Shift] Abilities   [Ctrl] Lore",
+  "item.relicmod.goblin_spear.ability1": "§eHold Right-click§7: throw the spear",
+  "item.relicmod.goblin_spear.ability2": "§7Hold longer to throw farther and harder",
+  "item.relicmod.goblin_spear.ability3": "§7Spears that hit or stick in the ground can be picked up",
+  "item.relicmod.goblin_spear.lore1": "§8The long spear of the Goblin Spear Thrower.",
+  "item.relicmod.goblin_dagger.ability1": "§eRight-click§7: throw the dagger",
+  "item.relicmod.goblin_dagger.ability2": "§7Very fast attack speed for rapid slashes",
+  "item.relicmod.goblin_dagger.ability3": "§7Thrown daggers can be picked up",
+  "item.relicmod.goblin_dagger.lore1": "§8The blade of the Goblin Rogue.",
+  "item.relicmod.goblin_club.ability1": "§eRight-click§7: ground slam (shockwave + tremor, 8s cooldown)",
+  "item.relicmod.goblin_club.ability2": "§eRight-click within 3s after the slam§7: tear up and throw a boulder",
+  "item.relicmod.goblin_club.ability3": "§7Slow to swing, but hits hard",
+  "item.relicmod.goblin_club.lore1": "§8The big wooden club of the Goblin Brute.",
+  "item.relicmod.goblin_club.cooldown": "§cGround slam isn't ready yet"
 }

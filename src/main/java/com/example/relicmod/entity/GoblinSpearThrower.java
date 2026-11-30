@@ -1,7 +1,11 @@
 package com.example.relicmod.entity;
 
 import com.example.relicmod.registry.ModItems;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -57,6 +61,27 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
         addPackTargets();
     }
 
+    private static final EntityDataAccessor<Boolean> THROW_SWING =
+            SynchedEntityData.defineId(GoblinSpearThrower.class, EntityDataSerializers.BOOLEAN);
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(THROW_SWING, false);
+    }
+
+    @Override
+    public boolean isThrowSwing() {
+        return this.entityData.get(THROW_SWING);
+    }
+
+    // 찌르기 휘두름은 '던지기'가 아니에요
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        this.entityData.set(THROW_SWING, false);
+        return super.doHurtTarget(target);
+    }
+
     @Override
     public int getArmStyle() {
         return 1;
@@ -96,6 +121,7 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         spear.shoot(dx, dy + horizontal * 0.2D, dz, 1.6F,
                 (float) (14 - this.level().getDifficulty().getId() * 4));
+        this.entityData.set(THROW_SWING, true);
         this.swing(InteractionHand.MAIN_HAND);
         this.playSound(SoundEvents.TRIDENT_THROW, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(spear);

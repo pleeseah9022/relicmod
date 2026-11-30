@@ -240,13 +240,28 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
             this.leftArm.zRot = -0.05F - sway;
         }
 
-        // 공격 동작: 투창은 던지고, 나머지는 휘두르거나 찔러요
+        // 공격 동작: 종류와 행동(던지기/찌르기/내리찍기)에 따라 달라요
         if (this.attackTime > 0.0F) {
             float s = Mth.sin(this.attackTime * pi);
+            float ease = this.attackTime * this.attackTime * (3.0F - 2.0F * this.attackTime);
             if (style == 1) {
-                this.rightArm.xRot += s * 1.8F;
+                if (entity.isThrowSwing()) {
+                    this.rightArm.xRot += s * 2.2F;            // 젖힌 팔을 앞으로 힘껏 휘두름
+                } else {
+                    this.rightArm.xRot -= s * 0.4F;            // 찌르기: 팔은 앞으로 곧게
+                }
+            } else if (style == 2) {
+                if (entity.isThrowSwing()) {
+                    this.rightArm.xRot -= s * 0.8F;            // 손목 스냅
+                } else {
+                    this.rightArm.xRot -= s * 1.0F;            // 베기
+                    this.leftArm.xRot += s * 0.8F;             // 반대 팔은 균형을 잡으며 뒤로
+                }
+            } else if (style == 3) {
+                this.rightArm.xRot = Mth.lerp(ease, -2.6F, 0.3F);  // 두 팔로 방망이를 내리찍음
+                this.leftArm.xRot = Mth.lerp(ease, -2.6F, 0.2F);
             } else {
-                this.rightArm.xRot -= s * (style == 2 ? 1.0F : 1.2F);
+                this.rightArm.xRot -= s * 1.2F;
             }
         }
     }
@@ -254,7 +269,16 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
     // 손에 든 아이템이 팔 위치에 그려지도록
     @Override
     public void translateToHand(HumanoidArm arm, PoseStack poseStack) {
+        this.root.translateAndRotate(poseStack); // 통통 튀는 몸의 움직임도 따라가도록
         (arm == HumanoidArm.RIGHT ? this.rightArm : this.leftArm).translateAndRotate(poseStack);
+    }
+
+    public ModelPart getRightArm() {
+        return this.rightArm;
+    }
+
+    public boolean isHeavy() {
+        return this.heavy;
     }
 
     @Override

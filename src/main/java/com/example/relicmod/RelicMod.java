@@ -1,5 +1,6 @@
 package com.example.relicmod;
 
+import com.example.relicmod.network.ModNetwork;
 import com.example.relicmod.registry.ModCreativeTabs;
 import com.example.relicmod.registry.ModEntities;
 import com.example.relicmod.registry.ModItems;
@@ -13,6 +14,7 @@ public class RelicMod {
 
     public RelicMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModNetwork.register();
         ModItems.ITEMS.register(bus);
         ModEntities.ENTITIES.register(bus);
         ModCreativeTabs.TABS.register(bus);

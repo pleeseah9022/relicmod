@@ -17,6 +17,7 @@ public class ClientModEvents {
         event.registerLayerDefinition(GoblinModel.LAYER, GoblinModel::createBodyLayer);
         event.registerLayerDefinition(GoblinModel.ORC_LAYER, GoblinModel::createOrcLayer);
         event.registerLayerDefinition(BoulderModel.LAYER, BoulderModel::createLayer);
+        event.registerLayerDefinition(WeaponModel.LAYER, WeaponModel::createLayer);
     }
 
     @SubscribeEvent
