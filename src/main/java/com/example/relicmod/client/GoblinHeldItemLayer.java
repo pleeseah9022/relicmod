@@ -111,7 +111,9 @@ public class GoblinHeldItemLayer<T extends AbstractGoblin> extends RenderLayer<T
         // 손 위치 (팔 기준점에서 손까지)
         poseStack.translate((heavy ? -1.0F : -0.5F) / 16.0F, (heavy ? 10.0F : 8.0F) / 16.0F, 0.0F);
         poseStack.mulPose(Axis.XP.rotation(tilt - model.getRightArm().xRot));
-        poseStack.translate(0.0F, -thrust / 16.0F, 0.0F);
+        // 쥐는 위치: 방망이는 손이 머리가 아닌 손잡이 아래쪽을 잡도록 무기를 위로 밀어요
+        float grip = type == WeaponModel.Type.CLUB ? 5.0F : 0.0F;
+        poseStack.translate(0.0F, (-thrust - grip) / 16.0F, 0.0F);
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WeaponModel.TEXTURE));
         this.weapons.renderWeapon(type, poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
