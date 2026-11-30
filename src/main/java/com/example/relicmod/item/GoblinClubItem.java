@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -64,10 +65,28 @@ public class GoblinClubItem extends GoblinWeaponItem {
                 Shockwave.slam(server, player, 6.0F, e -> e != player && !(e instanceof Player));
                 data.putLong(KEY_COMBO_UNTIL, now + 60L);   // 3초 안에 바위 던지기 가능
                 data.putLong(KEY_READY_AT, now + 160L);     // 다음 내려치기는 8초 뒤
+                // 이 3초 동안은 쿨타임 표시를 띄우지 않아요 (바닐라는 쿨타임 중인 아이템의 클릭을 막기 때문)
+                player.displayClientMessage(Component.translatable("item.relicmod.goblin_club.combo"), true);
             }
             stack.hurtAndBreak(combo ? 3 : 2, player, p -> p.broadcastBreakEvent(hand));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+
+    /** 3초 안에 두 번째 우클릭을 안 했다면, 그 순간부터 남은 쿨타임을 표시로 보여줘요 */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide || !(entity instanceof Player player)) return;
+        CompoundTag data = player.getPersistentData();
+        long comboUntil = data.getLong(KEY_COMBO_UNTIL);
+        long now = level.getGameTime();
+        if (comboUntil != 0L && now >= comboUntil) {
+            data.putLong(KEY_COMBO_UNTIL, 0L);
+            long remaining = data.getLong(KEY_READY_AT) - now;
+            if (remaining > 0L) {
+                player.getCooldowns().addCooldown(this, (int) remaining);
+            }
+        }
     }
 
     private static void throwBoulder(ServerLevel level, Player player) {

@@ -21,12 +21,15 @@
   "item.relicmod.goblin_spear.ability2": "§7오래 당길수록 더 멀리, 더 강하게 날아가요",
   "item.relicmod.goblin_spear.ability3": "§7맞히거나 땅에 박힌 창은 주워서 다시 쓸 수 있어요",
   "item.relicmod.goblin_spear.lore1": "§8투창 고블린이 쓰는 긴 창. 멀리서는 던지고 가까우면 찌릅니다.",
-  "item.relicmod.goblin_dagger.ability1": "§e우클릭§7: 뒤로 훌쩍 물러나기 (쿨타임 2초)",
-  "item.relicmod.goblin_dagger.ability2": "§7공격 속도가 아주 빨라 치고 빠지기 좋아요",
-  "item.relicmod.goblin_dagger.lore1": "§8단검 고블린이 쓰는 칼. 치고 빠지는 전술을 그대로 쓸 수 있어요.",
+  "item.relicmod.goblin_dagger.ability1": "§e우클릭§7: 앞으로 대쉬하며 경로의 적을 벰",
+  "item.relicmod.goblin_dagger.ability2": "§e대쉬 후 1.5초 안에 우클릭§7: 뒤로 대쉬해서 빠지기",
+  "item.relicmod.goblin_dagger.lore1": "§8단검 고블린이 쓰는 칼. 대쉬로 치고 대쉬로 빠지는 전술을 그대로 쓸 수 있어요.",
   "item.relicmod.goblin_club.ability1": "§e우클릭§7: 땅 내려치기 (충격파 + 지면 진동, 쿨타임 8초)",
   "item.relicmod.goblin_club.ability2": "§e내려친 뒤 3초 안에 우클릭§7: 땅에서 바위를 뽑아 던지기",
   "item.relicmod.goblin_club.ability3": "§7공격 속도는 느리지만 한 방이 묵직해요",
   "item.relicmod.goblin_club.lore1": "§8오크 고블린이 휘두르는 큼직한 나무 방망이.",
-  "item.relicmod.goblin_club.cooldown": "§c아직 내려치기를 쓸 수 없어요"
+  "item.relicmod.goblin_club.cooldown": "§c아직 내려치기를 쓸 수 없어요",
+  "item.relicmod.goblin_dagger.ability3": "§7공격 속도가 아주 빨라 치고 빠지기 좋아요",
+  "item.relicmod.goblin_dagger.cooldown": "§c아직 대쉬를 쓸 수 없어요",
+  "item.relicmod.goblin_club.combo": "§e3초 안에 우클릭: 땅에서 바위를 뽑아 던지기!"
 }

@@ -2,8 +2,12 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.ai.CircleStrafeGoal;
 import com.example.relicmod.registry.ModItems;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -22,16 +26,16 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * 단검 고블린: 치고 빠지는 근접 암살자 (던지기 없음)
- *  - 타겟 주위를 맴돌다 덮쳐서 빠르게 벤다
- *  - 도망은 '정해진 규칙' 없이 처음부터 자유롭게:
- *      · 벤 직후 가끔 (체력이 낮으면 거의 항상, 더 오래) 빠져요
- *      · 맞았을 때 가끔 빠져요
- *      · 싸우다 말고 불쑥 몸을 빼는 페인트도 해요
- *    빠지는 방향, 길이, 속도는 매번 달라요
+ * 단검 고블린: 대쉬로 치고 대쉬로 빠지는 근접 암살자 (던지기 없음)
+ *  - 타겟 주위를 맴돌다가, 잠깐 몸을 낮추고(0.4초) → 대쉬로 돌진해 베요
+ *  - 벤 뒤에는 뒤로 대쉬해서 빠지고, 이어서 자유롭게 도망 다녀요
+ *  - 빠지는 건 확률적이에요: 벤 직후, 맞았을 때, 싸우다 불쑥 (체력이 낮으면 더 확실하고 오래)
  */
 public class GoblinRogue extends AbstractGoblin {
     private int fleeTicks;
+    private int dashCooldown = 40;
+    private int dashHitTicks;
+    private int retreatCooldown;
 
     public GoblinRogue(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -54,11 +58,12 @@ public class GoblinRogue extends AbstractGoblin {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FreeFleeGoal(this, 1.45D));
-        this.goalSelector.addGoal(2, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D));
-        this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.35, false));
-        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.9));
-        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new DashStrikeGoal(this));
+        this.goalSelector.addGoal(3, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D));
+        this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.35, false));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         addPackTargets();
     }
 
@@ -74,8 +79,24 @@ public class GoblinRogue extends AbstractGoblin {
 
     @Override
     public void aiStep() {
-        // 바짝 붙어 싸우다가 가끔 불쑥 몸을 빼요 (페인트)
+        if (this.dashCooldown > 0) this.dashCooldown--;
+        if (this.retreatCooldown > 0) this.retreatCooldown--;
+
         LivingEntity target = this.getTarget();
+
+        // 대쉬 중에 상대와 닿으면 그 자리에서 베고, 곧바로 뒤로 대쉬해서 빠져요
+        if (this.dashHitTicks > 0) {
+            this.dashHitTicks--;
+            if (target != null && this.distanceToSqr(target) < 3.5D) {
+                this.dashHitTicks = 0;
+                this.swing(InteractionHand.MAIN_HAND);
+                this.doHurtTarget(target);
+                this.fleeTicks = Math.max(this.fleeTicks, 18 + this.random.nextInt(22));
+                this.dashAway(target);
+            }
+        }
+
+        // 바짝 붙어 싸우다가 가끔 불쑥 몸을 빼요 (페인트)
         if (target != null && this.fleeTicks <= 0 && this.distanceToSqr(target) < 16.0D
                 && this.random.nextInt(70) == 0) {
             this.fleeTicks = 12 + this.random.nextInt(20);
@@ -83,15 +104,17 @@ public class GoblinRogue extends AbstractGoblin {
         super.aiStep();
     }
 
-    // 벤 직후 확률적으로 빠져요 (체력이 낮을수록 확실하고 오래)
+    // 벤 직후 확률적으로 대쉬로 빠져요 (체력이 낮을수록 확실하고 오래)
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit) {
-            if (this.isLowHealth()) {
-                this.fleeTicks = 40 + this.random.nextInt(40);
-            } else if (this.random.nextFloat() < 0.6F) {
-                this.fleeTicks = 15 + this.random.nextInt(35);
+            boolean low = this.isLowHealth();
+            if (low || this.random.nextFloat() < 0.6F) {
+                this.fleeTicks = low ? 40 + this.random.nextInt(40) : 15 + this.random.nextInt(35);
+                if (target instanceof LivingEntity living && (low || this.random.nextFloat() < 0.7F)) {
+                    this.dashAway(living);
+                }
             }
         }
         return hit;
@@ -109,6 +132,95 @@ public class GoblinRogue extends AbstractGoblin {
 
     private LivingEntity getThreat() {
         return this.getTarget() != null ? this.getTarget() : this.getLastHurtByMob();
+    }
+
+    /** 타겟을 향해 대쉬: 짧게 솟구쳐 곧게 돌진 (약 4~5칸) */
+    private void dash(LivingEntity target) {
+        Vec3 dir = target.position().subtract(this.position());
+        dir = new Vec3(dir.x, 0.0D, dir.z);
+        if (dir.lengthSqr() < 1.0E-4D) return;
+        dir = dir.normalize();
+        this.setDeltaMovement(dir.x * 0.95D, 0.2D, dir.z * 0.95D);
+        this.hasImpulse = true;
+        this.dashHitTicks = 12; // 이 시간 안에 닿으면 베요
+        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+        puff();
+    }
+
+    /** 위협에게서 반대로 대쉬 (정확히 반대가 아니라 좌우로 살짝 틀어서) */
+    private void dashAway(LivingEntity from) {
+        if (this.retreatCooldown > 0) return;
+        Vec3 away = this.position().subtract(from.position());
+        away = new Vec3(away.x, 0.0D, away.z);
+        if (away.lengthSqr() < 1.0E-4D) return;
+        away = away.normalize();
+        double rot = (this.random.nextDouble() - 0.5D) * 0.9D;
+        double cos = Math.cos(rot);
+        double sin = Math.sin(rot);
+        away = new Vec3(away.x * cos - away.z * sin, 0.0D, away.x * sin + away.z * cos);
+        this.setDeltaMovement(away.x, 0.22D, away.z);
+        this.hasImpulse = true;
+        this.retreatCooldown = 30;
+        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.7F);
+        puff();
+    }
+
+    private void puff() {
+        if (this.level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1D, this.getZ(),
+                    6, 0.2D, 0.05D, 0.2D, 0.02D);
+        }
+    }
+
+    /** 몸을 낮추고(0.4초) → 대쉬로 돌진해서 베기 */
+    static class DashStrikeGoal extends Goal {
+        private static final int WINDUP_TICKS = 8;
+
+        private final GoblinRogue mob;
+        private int windup;
+
+        DashStrikeGoal(GoblinRogue mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = mob.getTarget();
+            if (target == null || !target.isAlive() || mob.dashCooldown > 0 || mob.fleeTicks > 0) {
+                return false;
+            }
+            double dist = mob.distanceTo(target);
+            return dist >= 3.5D && dist <= 9.0D && mob.hasLineOfSight(target)
+                    && mob.getRandom().nextInt(6) == 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.windup > 0 && mob.getTarget() != null && mob.getTarget().isAlive();
+        }
+
+        @Override
+        public void start() {
+            this.windup = WINDUP_TICKS;
+            mob.getNavigation().stop(); // 대쉬 직전 한 템포 멈춰서 노려봐요
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null) return;
+            mob.getLookControl().setLookAt(target, 60.0F, 60.0F);
+            this.windup--;
+            if (this.windup <= 0) {
+                mob.dash(target);
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.dashCooldown = 50 + mob.getRandom().nextInt(50);
+        }
     }
 
     /** 위협에게서 이리저리 멀어지는 자유 도망 (매번 다른 방향/거리/속도) */
@@ -154,7 +266,6 @@ public class GoblinRogue extends AbstractGoblin {
         public void tick() {
             mob.fleeTicks--;
             LivingEntity threat = mob.getThreat();
-            // 도착했거나 가끔씩 방향을 바꿔서 제멋대로 도망쳐요
             if (threat != null && (mob.getNavigation().isDone() || mob.getRandom().nextInt(25) == 0)) {
                 Vec3 spot = pickSpot(threat);
                 if (spot != null) {

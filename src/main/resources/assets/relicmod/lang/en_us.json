@@ -21,12 +21,15 @@
   "item.relicmod.goblin_spear.ability2": "§7Hold longer to throw farther and harder",
   "item.relicmod.goblin_spear.ability3": "§7Spears that hit or stick in the ground can be picked up",
   "item.relicmod.goblin_spear.lore1": "§8The long spear of the Goblin Spear Thrower.",
-  "item.relicmod.goblin_dagger.ability1": "§eRight-click§7: hop backwards (2s cooldown)",
-  "item.relicmod.goblin_dagger.ability2": "§7Very fast attack speed, perfect for hit-and-run",
-  "item.relicmod.goblin_dagger.lore1": "§8The blade of the Goblin Rogue - use its hit-and-run tactics yourself.",
+  "item.relicmod.goblin_dagger.ability1": "§eRight-click§7: dash forward, slashing foes in your path",
+  "item.relicmod.goblin_dagger.ability2": "§eRight-click within 1.5s after dashing§7: dash back out",
+  "item.relicmod.goblin_dagger.lore1": "§8The blade of the Goblin Rogue - dash in, dash out.",
   "item.relicmod.goblin_club.ability1": "§eRight-click§7: ground slam (shockwave + tremor, 8s cooldown)",
   "item.relicmod.goblin_club.ability2": "§eRight-click within 3s after the slam§7: tear up and throw a boulder",
   "item.relicmod.goblin_club.ability3": "§7Slow to swing, but hits hard",
   "item.relicmod.goblin_club.lore1": "§8The big wooden club of the Goblin Brute.",
-  "item.relicmod.goblin_club.cooldown": "§cGround slam isn't ready yet"
+  "item.relicmod.goblin_club.cooldown": "§cGround slam isn't ready yet",
+  "item.relicmod.goblin_dagger.ability3": "§7Very fast attack speed, perfect for hit-and-run",
+  "item.relicmod.goblin_dagger.cooldown": "§cDash isn't ready yet",
+  "item.relicmod.goblin_club.combo": "§eRight-click within 3s: tear up and throw a boulder!"
 }
