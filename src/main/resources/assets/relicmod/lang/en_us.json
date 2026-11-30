@@ -17,5 +17,5 @@
   "entity.relicmod.goblin_spear": "Goblin Spear",
   "item.relicmod.goblin_spear.tooltip": "§7Right-click: throw (can be picked up again)",
   "entity.relicmod.goblin_thrown_dagger": "Thrown Dagger",
-  "entity.relicmod.thrown_rock": "Rock"
+  "entity.relicmod.thrown_boulder": "Boulder"
 }

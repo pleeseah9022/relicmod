@@ -17,5 +17,5 @@
   "entity.relicmod.goblin_spear": "고블린 창",
   "item.relicmod.goblin_spear.tooltip": "§7우클릭: 창 던지기 (맞힌 창은 주울 수 있어요)",
   "entity.relicmod.goblin_thrown_dagger": "던진 단검",
-  "entity.relicmod.thrown_rock": "돌"
+  "entity.relicmod.thrown_boulder": "바위"
 }

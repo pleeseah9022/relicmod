@@ -1,5 +1,6 @@
 package com.example.relicmod.entity;
 
+import com.example.relicmod.registry.ModItems;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -10,15 +11,26 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import com.example.relicmod.registry.ModItems;
+import net.minecraft.world.phys.Vec3;
 
-/** 투창 고블린: 플레이어와 거리를 유지하며 멀리서 창을 던져요 */
+import java.util.EnumSet;
+
+/**
+ * 투창 고블린: 멀리서 창을 던지는 원거리 몹.
+ * 플레이어가 5칸 안으로 오면 '잠깐' 물러나지만, 한 번 물러난 뒤에는 한참 동안 도망가지 않고
+ * 그 자리에서 창을 던지거나 찔러 맞서요. (구석에 몰려도 도망 대신 싸워요)
+ */
 public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMob {
+    private int fleeTicks;       // 지금 물러나는 중이면 > 0 (이 동안은 찌르지 않음)
+    private int fleeCooldown = 40; // 물러난 뒤 다시 물러나기까지 기다리는 시간
+    private int strafeTimer;
+    private int strafeDir = 1;
 
     public GoblinSpearThrower(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -36,29 +48,27 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        // 플레이어가 6칸 안으로 오면 뒤로 물러나요
-        this.goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 6.0F, 1.0D, 1.3D));
-        // 14칸 안에서 2초마다 창을 던져요
-        this.goalSelector.addGoal(2, new RangedAttackGoal(this, 1.0D, 40, 14.0F));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.9));
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(1, new BackOffGoal(this));
+        this.goalSelector.addGoal(2, new CloseJabGoal(this));
+        this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0D, 40, 14.0F));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.9));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         addPackTargets();
     }
-
-    private int strafeTimer;
-    private int strafeDir = 1;
 
     @Override
     public int getArmStyle() {
         return 1;
     }
 
-    // 던지는 사이사이 좌우로 어슬렁거리며 조준을 흐트러뜨려요
     @Override
     public void aiStep() {
+        if (this.fleeCooldown > 0) this.fleeCooldown--;
+
+        // 던지는 사이사이 좌우로 어슬렁 (물러나는 중에는 제외)
         LivingEntity target = this.getTarget();
-        if (target != null && this.isAggressive()) {
+        if (target != null && this.isAggressive() && this.fleeTicks <= 0) {
             double dist = this.distanceTo(target);
             if (dist > 6.5D && dist < 14.0D) {
                 if (--this.strafeTimer <= 0) {
@@ -84,11 +94,87 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
         double dy = target.getY(0.3333333333333333D) - spear.getY();
         double dz = target.getZ() - this.getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        // 난이도가 높을수록 정확해요
         spear.shoot(dx, dy + horizontal * 0.2D, dz, 1.6F,
                 (float) (14 - this.level().getDifficulty().getId() * 4));
         this.swing(InteractionHand.MAIN_HAND);
         this.playSound(SoundEvents.TRIDENT_THROW, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(spear);
+    }
+
+    /** 플레이어가 5칸 안이면 1~2초만 물러나고, 이후 4.5~8초는 도망치지 않아요 */
+    static class BackOffGoal extends Goal {
+        private final GoblinSpearThrower thrower;
+        private Vec3 away;
+        private int runTicks;
+
+        BackOffGoal(GoblinSpearThrower thrower) {
+            this.thrower = thrower;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = thrower.getTarget();
+            if (target == null || !target.isAlive() || thrower.fleeCooldown > 0) return false;
+            if (thrower.distanceToSqr(target) > 25.0D) return false; // 5칸 이내일 때만
+            // 물러날 곳이 없으면(구석) 물러나지 않고 맞서 싸워요
+            this.away = DefaultRandomPos.getPosAway(thrower, 9, 4, target.position());
+            return this.away != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity target = thrower.getTarget();
+            return this.runTicks > 0 && target != null && target.isAlive();
+        }
+
+        @Override
+        public void start() {
+            this.runTicks = 25 + thrower.getRandom().nextInt(20);
+            thrower.fleeTicks = this.runTicks;
+            if (this.away != null) {
+                thrower.getNavigation().moveTo(away.x, away.y, away.z, 1.3D);
+            }
+        }
+
+        @Override
+        public void tick() {
+            this.runTicks--;
+            thrower.fleeTicks = this.runTicks;
+            if (thrower.getNavigation().isDone()) {
+                this.runTicks = 0; // 목적지에 닿으면 바로 멈추고 맞서요
+            }
+        }
+
+        @Override
+        public void stop() {
+            thrower.fleeTicks = 0;
+            thrower.fleeCooldown = 90 + thrower.getRandom().nextInt(70);
+            thrower.getNavigation().stop();
+        }
+    }
+
+    /** 바짝 붙은 상대는 창으로 찔러요 (물러나는 중이 아닐 때만) */
+    static class CloseJabGoal extends MeleeAttackGoal {
+        private final GoblinSpearThrower thrower;
+
+        CloseJabGoal(GoblinSpearThrower thrower) {
+            super(thrower, 1.2D, false);
+            this.thrower = thrower;
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = thrower.getTarget();
+            return target != null && thrower.fleeTicks <= 0
+                    && thrower.distanceToSqr(target) < 9.0D && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity target = thrower.getTarget();
+            return target != null && thrower.fleeTicks <= 0
+                    && thrower.distanceToSqr(target) < 16.0D && super.canContinueToUse();
+        }
     }
 }

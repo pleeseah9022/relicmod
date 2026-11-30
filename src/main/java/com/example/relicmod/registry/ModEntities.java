@@ -38,11 +38,11 @@ public class ModEntities {
                             .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(20)
                             .build("goblin_thrown_dagger"));
 
-    public static final RegistryObject<EntityType<ThrownRock>> THROWN_ROCK =
-            ENTITIES.register("thrown_rock", () ->
-                    EntityType.Builder.<ThrownRock>of(ThrownRock::new, MobCategory.MISC)
-                            .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(10)
-                            .build("thrown_rock"));
+    public static final RegistryObject<EntityType<ThrownBoulder>> THROWN_BOULDER =
+            ENTITIES.register("thrown_boulder", () ->
+                    EntityType.Builder.<ThrownBoulder>of(ThrownBoulder::new, MobCategory.MISC)
+                            .sized(0.9f, 0.9f).clientTrackingRange(6).updateInterval(5)
+                            .build("thrown_boulder"));
 
     public static final RegistryObject<EntityType<GoblinSpear>> GOBLIN_SPEAR =
             ENTITIES.register("goblin_spear", () ->
