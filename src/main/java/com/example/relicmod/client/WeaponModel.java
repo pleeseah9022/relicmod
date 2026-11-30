@@ -71,7 +71,7 @@ public class WeaponModel extends Model {
         // 큰 방망이: 굵은 머리 + 쇠못 4개 (오크 체격에 맞게 큼직하게)
         PartDefinition club = root.addOrReplaceChild("club", CubeListBuilder.create(), PartPose.ZERO);
         club.addOrReplaceChild("handle", CubeListBuilder.create().texOffs(32, 0)
-                .addBox(-1.5F, -2.0F, -1.5F, 3.0F, 14.0F, 3.0F), PartPose.ZERO);
+                .addBox(-1.5F, -2.0F, -1.5F, 3.0F, 10.0F, 3.0F), PartPose.ZERO);
         club.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 36)
                 .addBox(-3.0F, -12.0F, -3.0F, 6.0F, 10.0F, 6.0F), PartPose.ZERO);
         club.addOrReplaceChild("stud_l", CubeListBuilder.create().texOffs(32, 20)

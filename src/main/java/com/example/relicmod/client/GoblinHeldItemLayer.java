@@ -98,7 +98,7 @@ public class GoblinHeldItemLayer<T extends AbstractGoblin> extends RenderLayer<T
                 } else if (aggressive) {
                     tilt = 0.5F;
                 } else {
-                    tilt = -0.6F;                                // 어깨에 걸침
+                    tilt = 2.2F;                                 // 앞쪽 비스듬히 낮게 (팔과 겹치지 않게)
                 }
             }
         }

@@ -223,9 +223,9 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
             this.leftArm.zRot = aggressive ? -0.6F : -0.05F - sway;
         } else if (style == 3) {
             // 방망이: 어깨에 걸치듯 들고 느긋하게 걷는 팔
-            this.rightArm.xRot = (aggressive ? -0.9F : -0.5F) + rightPump * 0.3F;
+            this.rightArm.xRot = (aggressive ? -0.9F : -0.2F) + rightPump * 0.3F;
             this.leftArm.xRot = leftPump;
-            this.rightArm.zRot = 0.1F;
+            this.rightArm.zRot = aggressive ? 0.1F : 0.25F;
             this.leftArm.zRot = -0.1F - sway;
         } else if (aggressive) {
             // 기본 고블린: 굳은 팔 대신, 구부린 팔을 번갈아 휘적휘적
