@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -26,16 +25,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * 단검 고블린: 대쉬로 치고 대쉬로 빠지는 근접 암살자 (던지기 없음)
- *  - 타겟 주위를 맴돌다가, 잠깐 몸을 낮추고(0.4초) → 대쉬로 돌진해 베요
- *  - 벤 뒤에는 뒤로 대쉬해서 빠지고, 이어서 자유롭게 도망 다녀요
- *  - 빠지는 건 확률적이에요: 벤 직후, 맞았을 때, 싸우다 불쑥 (체력이 낮으면 더 확실하고 오래)
+ * 단검 고블린: 날렵하게 움직이는 근접 몹. 대쉬는 공격과 묶인 연출이 아니라 '이동 기술'이에요.
+ *  - 대쉬는 상황을 보고 스스로 골라서 써요 (안 쓰기도 해요)
+ *      · 거리가 멀면 파고들기 / 가까우면 옆으로 피하기 / 위험하면(체력이 낮으면) 거리 벌리기
+ *  - 대쉬 직후 공격하는 건 정해진 순서가 아니에요. 가까워지면 평소처럼 근접 공격을 해요
+ *  - 도망(걸어서 멀어지기)은 가끔, 체력이 낮을 때 더 자주 해요
  */
 public class GoblinRogue extends AbstractGoblin {
     private int fleeTicks;
     private int dashCooldown = 40;
-    private int dashHitTicks;
-    private int retreatCooldown;
 
     public GoblinRogue(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -58,7 +56,7 @@ public class GoblinRogue extends AbstractGoblin {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FreeFleeGoal(this, 1.45D));
-        this.goalSelector.addGoal(2, new DashStrikeGoal(this));
+        this.goalSelector.addGoal(2, new AutonomousDashGoal(this));
         this.goalSelector.addGoal(3, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D));
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.35, false));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.9));
@@ -80,51 +78,35 @@ public class GoblinRogue extends AbstractGoblin {
     @Override
     public void aiStep() {
         if (this.dashCooldown > 0) this.dashCooldown--;
-        if (this.retreatCooldown > 0) this.retreatCooldown--;
 
+        // 가끔 싸우다 말고 슬쩍 물러나요
         LivingEntity target = this.getTarget();
-
-        // 대쉬 중에 상대와 닿으면 그 자리에서 베고, 곧바로 뒤로 대쉬해서 빠져요
-        if (this.dashHitTicks > 0) {
-            this.dashHitTicks--;
-            if (target != null && this.distanceToSqr(target) < 3.5D) {
-                this.dashHitTicks = 0;
-                this.swing(InteractionHand.MAIN_HAND);
-                this.doHurtTarget(target);
-                this.fleeTicks = Math.max(this.fleeTicks, 18 + this.random.nextInt(22));
-                this.dashAway(target);
-            }
-        }
-
-        // 바짝 붙어 싸우다가 가끔 불쑥 몸을 빼요 (페인트)
         if (target != null && this.fleeTicks <= 0 && this.distanceToSqr(target) < 16.0D
-                && this.random.nextInt(70) == 0) {
-            this.fleeTicks = 12 + this.random.nextInt(20);
+                && this.random.nextInt(120) == 0) {
+            this.fleeTicks = 10 + this.random.nextInt(15);
         }
         super.aiStep();
     }
 
-    // 벤 직후 확률적으로 대쉬로 빠져요 (체력이 낮을수록 확실하고 오래)
+    // 공격이 맞아도 대쉬/도망은 정해지지 않아요. 체력이 낮으면 도망칠 확률이 높아요.
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit) {
-            boolean low = this.isLowHealth();
-            if (low || this.random.nextFloat() < 0.6F) {
-                this.fleeTicks = low ? 40 + this.random.nextInt(40) : 15 + this.random.nextInt(35);
-                if (target instanceof LivingEntity living && (low || this.random.nextFloat() < 0.7F)) {
-                    this.dashAway(living);
-                }
+            if (this.isLowHealth()) {
+                this.fleeTicks = 40 + this.random.nextInt(40);
+            } else if (this.random.nextFloat() < 0.2F) {
+                this.fleeTicks = 15 + this.random.nextInt(25);
             }
         }
         return hit;
     }
 
-    // 플레이어에게 맞으면 가끔 놀라서 빠져요
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean result = super.hurt(source, amount);
-        if (result && source.getEntity() instanceof Player && this.random.nextInt(3) == 0) {
+        if (result && source.getEntity() instanceof Player
+                && this.random.nextFloat() < (this.isLowHealth() ? 0.7F : 0.2F)) {
             this.fleeTicks = Math.max(this.fleeTicks, 20 + this.random.nextInt(30));
         }
         return result;
@@ -134,92 +116,83 @@ public class GoblinRogue extends AbstractGoblin {
         return this.getTarget() != null ? this.getTarget() : this.getLastHurtByMob();
     }
 
-    /** 타겟을 향해 대쉬: 짧게 솟구쳐 곧게 돌진 (약 4~5칸) */
-    private void dash(LivingEntity target) {
-        Vec3 dir = target.position().subtract(this.position());
-        dir = new Vec3(dir.x, 0.0D, dir.z);
-        if (dir.lengthSqr() < 1.0E-4D) return;
-        dir = dir.normalize();
-        this.setDeltaMovement(dir.x * 0.95D, 0.2D, dir.z * 0.95D);
+    /** 대쉬: 짧게 솟구치며 지정한 방향(수평)으로 쭉 (약 4~5칸) */
+    private void dash(Vec3 dir, double power) {
+        Vec3 flat = new Vec3(dir.x, 0.0D, dir.z);
+        if (flat.lengthSqr() < 1.0E-4D) return;
+        flat = flat.normalize();
+        this.setDeltaMovement(flat.x * power, 0.2D, flat.z * power);
         this.hasImpulse = true;
-        this.dashHitTicks = 12; // 이 시간 안에 닿으면 베요
-        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
-        puff();
-    }
-
-    /** 위협에게서 반대로 대쉬 (정확히 반대가 아니라 좌우로 살짝 틀어서) */
-    private void dashAway(LivingEntity from) {
-        if (this.retreatCooldown > 0) return;
-        Vec3 away = this.position().subtract(from.position());
-        away = new Vec3(away.x, 0.0D, away.z);
-        if (away.lengthSqr() < 1.0E-4D) return;
-        away = away.normalize();
-        double rot = (this.random.nextDouble() - 0.5D) * 0.9D;
-        double cos = Math.cos(rot);
-        double sin = Math.sin(rot);
-        away = new Vec3(away.x * cos - away.z * sin, 0.0D, away.x * sin + away.z * cos);
-        this.setDeltaMovement(away.x, 0.22D, away.z);
-        this.hasImpulse = true;
-        this.retreatCooldown = 30;
-        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.7F);
-        puff();
-    }
-
-    private void puff() {
+        this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.5F);
         if (this.level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1D, this.getZ(),
                     6, 0.2D, 0.05D, 0.2D, 0.02D);
         }
     }
 
-    /** 몸을 낮추고(0.4초) → 대쉬로 돌진해서 베기 */
-    static class DashStrikeGoal extends Goal {
-        private static final int WINDUP_TICKS = 8;
-
+    /** 상황에 맞는 대쉬를 스스로 고르는 AI. 이동/시선을 점유하지 않아 다른 행동과 함께 돌아가요 */
+    static class AutonomousDashGoal extends Goal {
         private final GoblinRogue mob;
-        private int windup;
 
-        DashStrikeGoal(GoblinRogue mob) {
+        AutonomousDashGoal(GoblinRogue mob) {
             this.mob = mob;
-            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+            this.setFlags(EnumSet.noneOf(Goal.Flag.class));
         }
 
         @Override
         public boolean canUse() {
             LivingEntity target = mob.getTarget();
-            if (target == null || !target.isAlive() || mob.dashCooldown > 0 || mob.fleeTicks > 0) {
+            if (target == null || !target.isAlive() || mob.dashCooldown > 0 || mob.isInWater()) {
                 return false;
             }
             double dist = mob.distanceTo(target);
-            return dist >= 3.5D && dist <= 9.0D && mob.hasLineOfSight(target)
-                    && mob.getRandom().nextInt(6) == 0;
+            // 매 판단마다 1/10 확률로만 시도해요 → 대쉬를 쓰지 않고 지나가는 때도 많아요
+            return dist >= 1.5D && dist <= 10.0D && mob.getRandom().nextInt(10) == 0;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return this.windup > 0 && mob.getTarget() != null && mob.getTarget().isAlive();
+            return false;
         }
 
         @Override
         public void start() {
-            this.windup = WINDUP_TICKS;
-            mob.getNavigation().stop(); // 대쉬 직전 한 템포 멈춰서 노려봐요
-        }
-
-        @Override
-        public void tick() {
             LivingEntity target = mob.getTarget();
             if (target == null) return;
-            mob.getLookControl().setLookAt(target, 60.0F, 60.0F);
-            this.windup--;
-            if (this.windup <= 0) {
-                mob.dash(target);
+
+            double dist = mob.distanceTo(target);
+            boolean low = mob.isLowHealth();
+            Vec3 toTarget = target.position().subtract(mob.position());
+            toTarget = new Vec3(toTarget.x, 0.0D, toTarget.z);
+            if (toTarget.lengthSqr() < 1.0E-4D) return;
+            Vec3 forward = toTarget.normalize();
+            Vec3 side = new Vec3(-forward.z, 0.0D, forward.x);
+
+            // 상황별 가중치로 대쉬 종류 선택
+            double wToward = low ? 0.0D : Mth_clamp(dist - 3.0D, 0.0D, 6.0D);          // 멀수록 파고들기
+            double wSide = (dist >= 2.0D && dist <= 9.0D) ? 3.0D : 0.0D;               // 옆으로 피하기/돌기
+            double wAway = (dist < 4.5D ? 2.0D : 0.0D) + (low ? 6.0D : 0.0D);          // 가깝거나 위험하면 빠지기
+            double total = wToward + wSide + wAway;
+            if (total <= 0.0D) return;
+
+            double roll = mob.getRandom().nextDouble() * total;
+            if (roll < wToward) {
+                mob.dash(forward, 0.95D);
+            } else if (roll < wToward + wSide) {
+                double sign = mob.getRandom().nextBoolean() ? 1.0D : -1.0D;
+                // 옆으로 + 살짝 앞쪽으로 빗겨 들어가 원을 그리듯이
+                mob.dash(side.scale(sign).add(forward.scale(0.3D)), 0.8D);
+            } else {
+                Vec3 away = forward.scale(-1.0D);
+                double rot = (mob.getRandom().nextDouble() - 0.5D) * 0.9D;
+                mob.dash(new Vec3(away.x * Math.cos(rot) - away.z * Math.sin(rot), 0.0D,
+                        away.x * Math.sin(rot) + away.z * Math.cos(rot)), 0.95D);
             }
+            mob.dashCooldown = 30 + mob.getRandom().nextInt(60); // 1.5~4.5초 간격
         }
 
-        @Override
-        public void stop() {
-            mob.dashCooldown = 50 + mob.getRandom().nextInt(50);
+        private static double Mth_clamp(double v, double lo, double hi) {
+            return Math.max(lo, Math.min(hi, v));
         }
     }
 

@@ -1,8 +1,6 @@
 package com.example.relicmod.item;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,16 +11,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 단검 고블린의 단검: 매우 빠른 공격 속도 + 대쉬 '치고 빠지기'
- *  우클릭: 앞으로 대쉬하며 경로 위의 적을 벤다 → 1.5초 안에 다시 우클릭: 뒤로 대쉬해서 빠진다
+ * 단검 고블린의 단검: 매우 빠른 공격 속도 + 자유로운 대쉬.
+ *  우클릭: 누르고 있는 방향키 방향으로 대쉬 (앞/뒤/옆/대각선, 입력이 없으면 바라보는 방향)
+ *  대쉬는 공격이 아니라 이동 기술이에요. 접근하든 피하든 마음대로 써요.
  */
 public class GoblinDaggerItem extends GoblinWeaponItem {
-    private static final String KEY_BACK_UNTIL = "relicmod_dash_back_until";
-    private static final String KEY_READY_AT = "relicmod_dash_ready_at";
 
     public GoblinDaggerItem(Properties props) {
         super(props, 3.5D, 2.4D, 3, 1);
@@ -37,64 +33,34 @@ public class GoblinDaggerItem extends GoblinWeaponItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        long now = level.getGameTime();
-        CompoundTag data = player.getPersistentData();
-        boolean back = now < data.getLong(KEY_BACK_UNTIL);
-        boolean ready = now >= data.getLong(KEY_READY_AT);
-
-        if (!back && !ready) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("item.relicmod.goblin_dagger.cooldown"), true);
-            }
+        if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
         }
 
+        // 바라보는 방향을 기준으로, 누르고 있는 이동키 방향을 계산해요
         Vec3 look = player.getLookAngle();
-        Vec3 flat = new Vec3(look.x, 0.0D, look.z);
-        flat = flat.lengthSqr() < 1.0E-4D ? Vec3.ZERO : flat.normalize();
+        Vec3 forward = new Vec3(look.x, 0.0D, look.z);
+        forward = forward.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 0.0D, 1.0D) : forward.normalize();
+        Vec3 left = new Vec3(forward.z, 0.0D, -forward.x);
 
-        if (back) {
-            // 뒤로 대쉬: 바라보는 반대 방향으로 쭉
-            player.setDeltaMovement(-flat.x * 0.95D, 0.22D, -flat.z * 0.95D);
-            data.putLong(KEY_BACK_UNTIL, 0L);
-            data.putLong(KEY_READY_AT, now + 40L);
-            player.getCooldowns().addCooldown(this, 40);
-        } else {
-            // 앞으로 대쉬: 바라보는 방향으로 쭉
-            player.setDeltaMovement(flat.x * 1.05D, 0.2D, flat.z * 1.05D);
-            data.putLong(KEY_BACK_UNTIL, now + 30L);   // 1.5초 안에 빠질 수 있어요
-            data.putLong(KEY_READY_AT, now + 60L);     // 안 빠지면 3초 뒤 다시
-        }
+        double f = player.zza; // 앞(+)/뒤(-)
+        double l = player.xxa; // 왼쪽(+)/오른쪽(-)
+        Vec3 dir = (Math.abs(f) < 0.01D && Math.abs(l) < 0.01D)
+                ? forward
+                : forward.scale(f).add(left.scale(l));
+        dir = dir.lengthSqr() < 1.0E-4D ? forward : dir.normalize();
+
+        player.setDeltaMovement(dir.x * 1.05D, 0.2D, dir.z * 1.05D);
         player.hasImpulse = true;
 
         if (level instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.1D, player.getZ(),
                     8, 0.3D, 0.05D, 0.3D, 0.02D);
             server.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                    SoundSource.PLAYERS, 0.9F, back ? 1.7F : 1.3F);
-            if (!back) {
-                strike(server, player, flat, stack, hand);
-            }
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    /** 대쉬 방향 앞쪽 약 4칸 안의 대상을 벤다 */
-    private static void strike(ServerLevel level, Player player, Vec3 dir, ItemStack stack, InteractionHand hand) {
-        if (dir == Vec3.ZERO) return;
-        AABB box = player.getBoundingBox().expandTowards(dir.scale(4.0D)).inflate(0.6D, 0.3D, 0.6D);
-        boolean hitAny = false;
-        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != player && e.isAlive())) {
-            victim.hurt(level.damageSources().playerAttack(player), 4.5F);
-            victim.push(dir.x * 0.3D, 0.2D, dir.z * 0.3D);
-            victim.hurtMarked = true;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY(0.6D), victim.getZ(),
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
-            hitAny = true;
-        }
-        if (hitAny) {
+                    SoundSource.PLAYERS, 0.9F, 1.4F);
             stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
         }
+        player.getCooldowns().addCooldown(this, 24); // 1.2초
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 }
