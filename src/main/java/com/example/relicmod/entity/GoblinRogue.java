@@ -2,6 +2,8 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.ai.CircleStrafeGoal;
 import com.example.relicmod.registry.ModItems;
+import com.example.relicmod.registry.ModSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -69,6 +71,12 @@ public class GoblinRogue extends AbstractGoblin {
     public int getArmStyle() {
         return 2;
     }
+
+    @Override protected SoundEvent voiceAmbient() { return ModSounds.ROGUE_AMBIENT.get(); }
+    @Override protected SoundEvent voiceHurt() { return ModSounds.ROGUE_HURT.get(); }
+    @Override protected SoundEvent voiceDeath() { return ModSounds.ROGUE_DEATH.get(); }
+    @Override protected SoundEvent voiceAttack() { return ModSounds.ROGUE_ATTACK.get(); }
+    @Override protected float voicePitch() { return 1.1F; }
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {

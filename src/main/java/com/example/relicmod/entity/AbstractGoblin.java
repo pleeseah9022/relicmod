@@ -7,6 +7,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import com.example.relicmod.registry.ModSounds;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -210,18 +212,55 @@ public abstract class AbstractGoblin extends Monster {
         return data;
     }
 
+    // ---------------- 목소리: 종류별로 voice~ 메서드만 바꾸면 돼요 ----------------
+
+    private final float voiceBias = 0.92F + this.random.nextFloat() * 0.16F; // 개체마다 목소리 높낮이가 조금씩 달라요
+
+    protected SoundEvent voiceAmbient() {
+        return ModSounds.GOBLIN_AMBIENT.get();
+    }
+
+    protected SoundEvent voiceHurt() {
+        return ModSounds.GOBLIN_HURT.get();
+    }
+
+    protected SoundEvent voiceDeath() {
+        return ModSounds.GOBLIN_DEATH.get();
+    }
+
+    protected SoundEvent voiceAttack() {
+        return ModSounds.GOBLIN_ATTACK.get();
+    }
+
+    /** 종류별 기본 음높이 (오크는 낮게, 주술사/단검은 약간 높게) */
+    protected float voicePitch() {
+        return 1.0F;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return this.voiceBias * this.voicePitch();
+    }
+
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.PILLAGER_AMBIENT;
+        return this.voiceAmbient();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PILLAGER_HURT;
+        return this.voiceHurt();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PILLAGER_DEATH;
+        return this.voiceDeath();
+    }
+
+    // 공격할 때마다 기합 소리
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        this.playSound(this.voiceAttack(), 1.0F, this.getVoicePitch());
+        return super.doHurtTarget(target);
     }
 }

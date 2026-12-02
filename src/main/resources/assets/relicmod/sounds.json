@@ -1,0 +1,96 @@
+{
+  "goblin.ambient": {
+    "sounds": [
+      "relicmod:mob/goblin/ambient1",
+      "relicmod:mob/goblin/ambient2",
+      "relicmod:mob/goblin/ambient3"
+    ]
+  },
+  "goblin.hurt": {
+    "sounds": [
+      "relicmod:mob/goblin/hurt1",
+      "relicmod:mob/goblin/hurt2"
+    ]
+  },
+  "goblin.death": {
+    "sounds": [
+      "relicmod:mob/goblin/death1"
+    ]
+  },
+  "goblin.attack": {
+    "sounds": [
+      "relicmod:mob/goblin/attack1",
+      "relicmod:mob/goblin/attack2"
+    ]
+  },
+  "rogue.ambient": {
+    "sounds": [
+      "relicmod:mob/rogue/ambient1",
+      "relicmod:mob/rogue/ambient2"
+    ]
+  },
+  "rogue.hurt": {
+    "sounds": [
+      "relicmod:mob/rogue/hurt1",
+      "relicmod:mob/rogue/hurt2"
+    ]
+  },
+  "rogue.death": {
+    "sounds": [
+      "relicmod:mob/rogue/death1"
+    ]
+  },
+  "rogue.attack": {
+    "sounds": [
+      "relicmod:mob/rogue/attack1"
+    ]
+  },
+  "brute.ambient": {
+    "sounds": [
+      "relicmod:mob/brute/ambient1",
+      "relicmod:mob/brute/ambient2"
+    ]
+  },
+  "brute.hurt": {
+    "sounds": [
+      "relicmod:mob/brute/hurt1",
+      "relicmod:mob/brute/hurt2"
+    ]
+  },
+  "brute.death": {
+    "sounds": [
+      "relicmod:mob/brute/death1"
+    ]
+  },
+  "brute.attack": {
+    "sounds": [
+      "relicmod:mob/brute/attack1"
+    ]
+  },
+  "brute.roar": {
+    "sounds": [
+      "relicmod:mob/brute/roar1"
+    ]
+  },
+  "shaman.ambient": {
+    "sounds": [
+      "relicmod:mob/shaman/ambient1",
+      "relicmod:mob/shaman/ambient2"
+    ]
+  },
+  "shaman.hurt": {
+    "sounds": [
+      "relicmod:mob/shaman/hurt1"
+    ]
+  },
+  "shaman.death": {
+    "sounds": [
+      "relicmod:mob/shaman/death1"
+    ]
+  },
+  "shaman.cast": {
+    "sounds": [
+      "relicmod:mob/shaman/cast1"
+    ]
+  }
+}

@@ -2,6 +2,7 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.combat.Shockwave;
 import com.example.relicmod.registry.ModItems;
+import com.example.relicmod.registry.ModSounds;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -136,20 +137,11 @@ public class GoblinBrute extends AbstractGoblin {
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.GOBLIN_CLUB.get()));
     }
 
-    @Override
-    protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.VINDICATOR_AMBIENT;
-    }
-
-    @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.VINDICATOR_HURT;
-    }
-
-    @Override
-    protected SoundEvent getDeathSound() {
-        return SoundEvents.VINDICATOR_DEATH;
-    }
+    @Override protected SoundEvent voiceAmbient() { return ModSounds.BRUTE_AMBIENT.get(); }
+    @Override protected SoundEvent voiceHurt() { return ModSounds.BRUTE_HURT.get(); }
+    @Override protected SoundEvent voiceDeath() { return ModSounds.BRUTE_DEATH.get(); }
+    @Override protected SoundEvent voiceAttack() { return ModSounds.BRUTE_ATTACK.get(); }
+    @Override protected float voicePitch() { return 0.95F; }
 
     /** 땅 내려치기: 1.25초 예고 → 충격파. 끝나면 바위 던지기로 이어져요 */
     static class GroundSlamGoal extends Goal {
@@ -184,7 +176,7 @@ public class GoblinBrute extends AbstractGoblin {
             this.windup = WINDUP_TICKS;
             mob.getNavigation().stop();
             mob.setState(STATE_WINDUP);
-            mob.playSound(SoundEvents.RAVAGER_ROAR, 1.0F, 0.7F);
+            mob.playSound(ModSounds.BRUTE_ROAR.get(), 1.2F, 1.0F);
         }
 
         @Override

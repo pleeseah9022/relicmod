@@ -2,6 +2,8 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.combat.Summoning;
 import com.example.relicmod.registry.ModItems;
+import com.example.relicmod.registry.ModSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -109,6 +111,11 @@ public class GoblinShaman extends AbstractGoblin {
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         addPackTargets();
     }
+
+    @Override protected SoundEvent voiceAmbient() { return ModSounds.SHAMAN_AMBIENT.get(); }
+    @Override protected SoundEvent voiceHurt() { return ModSounds.SHAMAN_HURT.get(); }
+    @Override protected SoundEvent voiceDeath() { return ModSounds.SHAMAN_DEATH.get(); }
+    @Override protected float voicePitch() { return 1.05F; }
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
@@ -259,7 +266,7 @@ public class GoblinShaman extends AbstractGoblin {
             };
             mob.setCast(this.spell);
             mob.getNavigation().stop();
-            mob.playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 1.0F, 1.1F);
+            mob.playSound(ModSounds.SHAMAN_CAST.get(), 1.0F, 1.0F);
         }
 
         @Override
