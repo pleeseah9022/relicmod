@@ -20,6 +20,7 @@ public class ModEvents {
         event.put(ModEntities.GOBLIN_SPEAR_THROWER.get(), GoblinSpearThrower.createAttributes().build());
         event.put(ModEntities.GOBLIN_ROGUE.get(), GoblinRogue.createAttributes().build());
         event.put(ModEntities.GOBLIN_BRUTE.get(), GoblinBrute.createAttributes().build());
+        event.put(ModEntities.GOBLIN_SHAMAN.get(), GoblinShaman.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -28,6 +29,7 @@ public class ModEvents {
         registerSpawn(event, ModEntities.GOBLIN_SPEAR_THROWER.get());
         registerSpawn(event, ModEntities.GOBLIN_ROGUE.get());
         registerSpawn(event, ModEntities.GOBLIN_BRUTE.get());
+        registerSpawn(event, ModEntities.GOBLIN_SHAMAN.get());
     }
 
     private static <T extends Monster> void registerSpawn(SpawnPlacementRegisterEvent event, EntityType<T> type) {

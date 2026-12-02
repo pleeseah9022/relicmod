@@ -30,5 +30,16 @@
   "item.relicmod.goblin_club.lore1": "§8The big wooden club of the Goblin Brute.",
   "item.relicmod.goblin_club.cooldown": "§cGround slam isn't ready yet",
   "item.relicmod.goblin_dagger.ability3": "§7Dash is a movement tool: close in or slip away as you please",
-  "item.relicmod.goblin_club.combo": "§eRight-click within 3s: tear up and throw a boulder!"
+  "item.relicmod.goblin_club.combo": "§eRight-click within 3s: tear up and throw a boulder!",
+  "item.relicmod.goblin_staff": "Goblin Staff",
+  "item.relicmod.curse_orb": "Curse Orb",
+  "item.relicmod.goblin_shaman_spawn_egg": "Goblin Shaman Spawn Egg",
+  "entity.relicmod.goblin_shaman": "Goblin Shaman",
+  "entity.relicmod.curse_bolt": "Curse Orb",
+  "item.relicmod.goblin_staff.ability1": "§eRight-click§7: fire a curse orb (slowness, weakness or blindness)",
+  "item.relicmod.goblin_staff.ability2": "§eSneak + Right-click§7: rally - speed & strength for you and allies (15s cooldown)",
+  "item.relicmod.goblin_staff.ability3": "§eHold Right-click§7: summon 2 goblins that fight for 30s (25s cooldown)",
+  "item.relicmod.goblin_staff.lore1": "§8The staff of the Goblin Shaman, humming with curses, courage and calling.",
+  "item.relicmod.goblin_staff.cooldown": "§cReady in %ss",
+  "item.relicmod.goblin_staff.limit": "§cToo many summoned goblins"
 }

@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
  * 좌표는 '손잡이 = 원점, 날 끝 = 위(-y)' 기준이에요. 단위는 픽셀(1/16칸).
  */
 public class WeaponModel extends Model {
-    public enum Type { SPEAR, DAGGER, CLUB }
+    public enum Type { SPEAR, DAGGER, CLUB, STAFF }
 
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "weapons"), "main");
@@ -33,6 +33,7 @@ public class WeaponModel extends Model {
     private final ModelPart spear;
     private final ModelPart dagger;
     private final ModelPart club;
+    private final ModelPart staff;
 
     public WeaponModel(ModelPart root) {
         super(RenderType::entityCutoutNoCull);
@@ -40,6 +41,7 @@ public class WeaponModel extends Model {
         this.spear = root.getChild("spear");
         this.dagger = root.getChild("dagger");
         this.club = root.getChild("club");
+        this.staff = root.getChild("staff");
     }
 
     public static LayerDefinition createLayer() {
@@ -83,6 +85,19 @@ public class WeaponModel extends Model {
         club.addOrReplaceChild("stud_b", CubeListBuilder.create().texOffs(32, 20)
                 .addBox(-1.0F, -9.0F, 3.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
 
+        // 주술사 지팡이: 긴 자루 + 뼈 갈래 + 빛나는 보라 수정
+        PartDefinition staff = root.addOrReplaceChild("staff", CubeListBuilder.create(), PartPose.ZERO);
+        staff.addOrReplaceChild("shaft", CubeListBuilder.create().texOffs(44, 20)
+                .addBox(-0.5F, -24.0F, -0.5F, 1.0F, 30.0F, 1.0F), PartPose.ZERO);
+        staff.addOrReplaceChild("band", CubeListBuilder.create().texOffs(56, 28)
+                .addBox(-1.0F, -20.0F, -1.0F, 2.0F, 1.0F, 2.0F), PartPose.ZERO);
+        staff.addOrReplaceChild("prong_l", CubeListBuilder.create().texOffs(52, 28)
+                .addBox(-2.5F, -27.0F, -0.5F, 1.0F, 5.0F, 1.0F), PartPose.ZERO);
+        staff.addOrReplaceChild("prong_r", CubeListBuilder.create().texOffs(52, 28)
+                .addBox(1.5F, -27.0F, -0.5F, 1.0F, 5.0F, 1.0F), PartPose.ZERO);
+        staff.addOrReplaceChild("crystal", CubeListBuilder.create().texOffs(52, 20)
+                .addBox(-1.5F, -29.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.ZERO);
+
         return LayerDefinition.create(mesh, 64, 64);
     }
 
@@ -92,6 +107,7 @@ public class WeaponModel extends Model {
         if (item == ModItems.GOBLIN_SPEAR.get()) return Type.SPEAR;
         if (item == ModItems.GOBLIN_DAGGER.get()) return Type.DAGGER;
         if (item == ModItems.GOBLIN_CLUB.get()) return Type.CLUB;
+        if (item == ModItems.GOBLIN_STAFF.get()) return Type.STAFF;
         return null;
     }
 
@@ -99,6 +115,7 @@ public class WeaponModel extends Model {
         this.spear.visible = type == Type.SPEAR;
         this.dagger.visible = type == Type.DAGGER;
         this.club.visible = type == Type.CLUB;
+        this.staff.visible = type == Type.STAFF;
         this.root.render(poseStack, buffer, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
     }
 

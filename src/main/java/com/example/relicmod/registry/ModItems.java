@@ -4,6 +4,7 @@ import com.example.relicmod.RelicMod;
 import com.example.relicmod.item.GoblinClubItem;
 import com.example.relicmod.item.GoblinDaggerItem;
 import com.example.relicmod.item.GoblinSpearItem;
+import com.example.relicmod.item.GoblinStaffItem;
 import com.example.relicmod.item.GuardianHeartItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -27,6 +28,12 @@ public class ModItems {
     public static final RegistryObject<Item> GOBLIN_CLUB = ITEMS.register("goblin_club",
             () -> new GoblinClubItem(new Item.Properties().durability(250)));
 
+    public static final RegistryObject<Item> GOBLIN_STAFF = ITEMS.register("goblin_staff",
+            () -> new GoblinStaffItem(new Item.Properties().durability(250)));
+    // 저주 구체 투사체의 모습으로만 쓰는 아이템 (창작 탭에는 안 나와요)
+    public static final RegistryObject<Item> CURSE_ORB = ITEMS.register("curse_orb",
+            () -> new Item(new Item.Properties()));
+
     // 스폰 알
     public static final RegistryObject<Item> GOBLIN_SPAWN_EGG = ITEMS.register("goblin_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN, 0x4C8C2B, 0x7A4A21, new Item.Properties()));
@@ -36,4 +43,6 @@ public class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_ROGUE, 0x3F5A3A, 0x1E1E24, new Item.Properties()));
     public static final RegistryObject<Item> GOBLIN_BRUTE_SPAWN_EGG = ITEMS.register("goblin_brute_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_BRUTE, 0x587846, 0x4A4C54, new Item.Properties()));
+    public static final RegistryObject<Item> GOBLIN_SHAMAN_SPAWN_EGG = ITEMS.register("goblin_shaman_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_SHAMAN, 0x5A3A8C, 0x66FFCC, new Item.Properties()));
 }

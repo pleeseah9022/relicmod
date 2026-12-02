@@ -83,6 +83,25 @@ public class GoblinHeldItemLayer<T extends AbstractGoblin> extends RenderLayer<T
                     tilt = 1.9F;                                 // 낮게 늘어뜨림
                 }
             }
+            case STAFF -> {
+                int cast = entity.getCastType();
+                if (cast == 1) {
+                    tilt = -0.2F;                                // 투지: 높이 치켜듦
+                } else if (cast == 2) {
+                    tilt = 1.2F;                                 // 저주: 상대를 겨눔
+                } else if (cast == 3) {
+                    tilt = 1.7F;                                 // 소환: 앞쪽 땅을 향해
+                } else if (cast == 4) {
+                    tilt = 1.0F;                                 // 방어: 앞으로 쭉
+                } else if (p > 0.0F) {
+                    float ease = p * p * (3.0F - 2.0F * p);
+                    tilt = Mth.lerp(ease, 0.2F, 2.0F);           // 후려치기
+                } else if (aggressive) {
+                    tilt = 0.5F;
+                } else {
+                    tilt = 0.12F;                                // 세워서 짚고 다님
+                }
+            }
             default -> { // CLUB
                 if (entity instanceof GoblinBrute brute && brute.getBoulderStage() != 0) return; // 바위를 들 땐 방망이 내려놓음
                 if (entity.isWindingUp()) {

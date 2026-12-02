@@ -4,6 +4,7 @@ import com.example.relicmod.RelicMod;
 import com.example.relicmod.entity.*;
 import com.example.relicmod.registry.ModEntities;
 import com.example.relicmod.registry.ModItems;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -29,9 +30,13 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GOBLIN_ROGUE.get(),
                 ctx -> new GoblinRenderer<GoblinRogue>(ctx, GoblinModel.LAYER, "goblin_rogue", 0.8f, 0.3f));
         event.registerEntityRenderer(ModEntities.GOBLIN_BRUTE.get(), GoblinBruteRenderer::new);
+        event.registerEntityRenderer(ModEntities.GOBLIN_SHAMAN.get(),
+                ctx -> new GoblinRenderer<GoblinShaman>(ctx, GoblinModel.LAYER, "goblin_shaman", 0.85f, 0.35f));
 
         event.registerEntityRenderer(ModEntities.GOBLIN_SPEAR.get(),
                 ctx -> new ThrownWeaponRenderer<GoblinSpear>(ctx, ModItems.GOBLIN_SPEAR, 1.8F));
         event.registerEntityRenderer(ModEntities.THROWN_BOULDER.get(), ThrownBoulderRenderer::new);
+        event.registerEntityRenderer(ModEntities.CURSE_BOLT.get(),
+                ctx -> new ThrownItemRenderer<CurseBolt>(ctx, 1.3F, true));
     }
 }

@@ -209,6 +209,29 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
             this.leftArm.xRot = -2.9F - Mth.cos(ageInTicks * 1.2F) * 0.06F;
             this.rightArm.zRot = 0.15F;
             this.leftArm.zRot = -0.15F;
+        } else if (style == 4) {
+            int cast = entity.getCastType();
+            if (cast == 2) {            // 저주: 지팡이를 앞으로 겨눔
+                this.rightArm.xRot = -1.5F;
+                this.leftArm.xRot = -0.4F;
+                this.rightArm.zRot = 0.1F;
+                this.leftArm.zRot = -0.3F;
+            } else if (cast == 4) {     // 방어: 두 팔로 밀어냄
+                this.rightArm.xRot = -1.3F;
+                this.leftArm.xRot = -1.3F;
+                this.rightArm.zRot = 0.4F;
+                this.leftArm.zRot = -0.4F;
+            } else if (aggressive) {    // 대기: 지팡이를 짚고 다른 손은 흔듦
+                this.rightArm.xRot = -0.5F + Mth.sin(ageInTicks * 0.3F) * 0.05F;
+                this.leftArm.xRot = -0.8F + Mth.sin(ageInTicks * 0.5F) * 0.15F;
+                this.rightArm.zRot = 0.1F;
+                this.leftArm.zRot = -0.3F;
+            } else {
+                this.rightArm.xRot = rightPump * 0.5F - 0.1F;
+                this.leftArm.xRot = leftPump;
+                this.rightArm.zRot = 0.05F + sway;
+                this.leftArm.zRot = -0.05F - sway;
+            }
         } else if (style == 1) {
             // 투창: 던질 준비로 오른팔을 위로 젖히고, 왼팔은 균형을 잡아요
             this.rightArm.xRot = aggressive ? -2.0F + Mth.sin(ageInTicks * 0.3F) * 0.05F : rightPump;

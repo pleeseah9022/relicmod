@@ -30,5 +30,16 @@
   "item.relicmod.goblin_club.lore1": "§8오크 고블린이 휘두르는 큼직한 나무 방망이.",
   "item.relicmod.goblin_club.cooldown": "§c아직 내려치기를 쓸 수 없어요",
   "item.relicmod.goblin_dagger.ability3": "§7대쉬는 이동 기술이에요. 접근하든 피하든 마음대로 쓰세요",
-  "item.relicmod.goblin_club.combo": "§e3초 안에 우클릭: 땅에서 바위를 뽑아 던지기!"
+  "item.relicmod.goblin_club.combo": "§e3초 안에 우클릭: 땅에서 바위를 뽑아 던지기!",
+  "item.relicmod.goblin_staff": "고블린 지팡이",
+  "item.relicmod.curse_orb": "저주 구체",
+  "item.relicmod.goblin_shaman_spawn_egg": "고블린 주술사 스폰 알",
+  "entity.relicmod.goblin_shaman": "고블린 주술사",
+  "entity.relicmod.curse_bolt": "저주 구체",
+  "item.relicmod.goblin_staff.ability1": "§e우클릭§7: 저주 구체 발사 (구속·나약함·실명 중 하나)",
+  "item.relicmod.goblin_staff.ability2": "§e웅크리고 우클릭§7: 투지 주문 - 나와 아군에게 속도·힘 (쿨타임 15초)",
+  "item.relicmod.goblin_staff.ability3": "§e우클릭 길게 누르기§7: 고블린 2마리 소환 (30초간 함께 싸움, 쿨타임 25초)",
+  "item.relicmod.goblin_staff.lore1": "§8고블린 주술사의 지팡이. 저주와 투지, 그리고 부름의 힘이 깃들어 있어요.",
+  "item.relicmod.goblin_staff.cooldown": "§c%s초 뒤에 다시 쓸 수 있어요",
+  "item.relicmod.goblin_staff.limit": "§c소환한 고블린이 너무 많아요"
 }
