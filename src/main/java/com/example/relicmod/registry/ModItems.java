@@ -43,6 +43,8 @@ public class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_ROGUE, 0x3F5A3A, 0x1E1E24, new Item.Properties()));
     public static final RegistryObject<Item> GOBLIN_BRUTE_SPAWN_EGG = ITEMS.register("goblin_brute_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_BRUTE, 0x587846, 0x4A4C54, new Item.Properties()));
+    public static final RegistryObject<Item> GOBLIN_GEO_SPAWN_EGG = ITEMS.register("goblin_geo_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_GEO, 0x5E8B3A, 0xFFC428, new Item.Properties()));
     public static final RegistryObject<Item> GOBLIN_SHAMAN_SPAWN_EGG = ITEMS.register("goblin_shaman_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GOBLIN_SHAMAN, 0x5A3A8C, 0x66FFCC, new Item.Properties()));
 }

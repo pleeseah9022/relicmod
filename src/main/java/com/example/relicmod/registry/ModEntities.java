@@ -32,6 +32,11 @@ public class ModEntities {
                     EntityType.Builder.of(GoblinBrute::new, MobCategory.MONSTER)
                             .sized(0.9f, 1.95f).clientTrackingRange(8).build("goblin_brute"));
 
+    public static final RegistryObject<EntityType<GoblinGeo>> GOBLIN_GEO =
+            ENTITIES.register("goblin_geo", () ->
+                    EntityType.Builder.of(GoblinGeo::new, MobCategory.MONSTER)
+                            .sized(0.5f, 1.25f).clientTrackingRange(8).build("goblin_geo"));
+
     public static final RegistryObject<EntityType<GoblinShaman>> GOBLIN_SHAMAN =
             ENTITIES.register("goblin_shaman", () ->
                     EntityType.Builder.of(GoblinShaman::new, MobCategory.MONSTER)

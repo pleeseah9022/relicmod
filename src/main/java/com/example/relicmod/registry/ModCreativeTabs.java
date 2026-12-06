@@ -25,6 +25,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.GOBLIN_SPEAR_THROWER_SPAWN_EGG.get());
                         output.accept(ModItems.GOBLIN_ROGUE_SPAWN_EGG.get());
                         output.accept(ModItems.GOBLIN_BRUTE_SPAWN_EGG.get());
+                        output.accept(ModItems.GOBLIN_GEO_SPAWN_EGG.get());
                         output.accept(ModItems.GOBLIN_SHAMAN_SPAWN_EGG.get());
                     })
                     .build());
