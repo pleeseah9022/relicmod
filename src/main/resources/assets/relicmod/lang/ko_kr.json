@@ -41,5 +41,7 @@
   "item.relicmod.goblin_staff.ability3": "§e우클릭 길게 누르기§7: 고블린 2마리 소환 (30초간 함께 싸움, 쿨타임 25초)",
   "item.relicmod.goblin_staff.lore1": "§8고블린 주술사의 지팡이. 저주와 투지, 그리고 부름의 힘이 깃들어 있어요.",
   "item.relicmod.goblin_staff.cooldown": "§c%s초 뒤에 다시 쓸 수 있어요",
-  "item.relicmod.goblin_staff.limit": "§c소환한 고블린이 너무 많아요"
+  "item.relicmod.goblin_staff.limit": "§c소환한 고블린이 너무 많아요",
+  "entity.relicmod.goblin_geo": "고블린 (3D 시험판)",
+  "item.relicmod.goblin_geo_spawn_egg": "고블린 (3D 시험판) 스폰 알"
 }

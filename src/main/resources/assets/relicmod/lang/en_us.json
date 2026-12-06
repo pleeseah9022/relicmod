@@ -41,5 +41,7 @@
   "item.relicmod.goblin_staff.ability3": "§eHold Right-click§7: summon 2 goblins that fight for 30s (25s cooldown)",
   "item.relicmod.goblin_staff.lore1": "§8The staff of the Goblin Shaman, humming with curses, courage and calling.",
   "item.relicmod.goblin_staff.cooldown": "§cReady in %ss",
-  "item.relicmod.goblin_staff.limit": "§cToo many summoned goblins"
+  "item.relicmod.goblin_staff.limit": "§cToo many summoned goblins",
+  "entity.relicmod.goblin_geo": "Goblin (3D Test)",
+  "item.relicmod.goblin_geo_spawn_egg": "Goblin (3D Test) Spawn Egg"
 }

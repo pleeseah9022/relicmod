@@ -23,6 +23,12 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
             new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "goblin"), "main");
     public static final ModelLayerLocation ORC_LAYER =
             new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "orc"), "main");
+    public static final ModelLayerLocation THROWER_LAYER =
+            new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "goblin_thrower"), "main");
+    public static final ModelLayerLocation ROGUE_LAYER =
+            new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "goblin_rogue"), "main");
+    public static final ModelLayerLocation SHAMAN_LAYER =
+            new ModelLayerLocation(new ResourceLocation(RelicMod.MODID, "goblin_shaman"), "main");
 
     private final ModelPart root;
     private final ModelPart head;
@@ -33,6 +39,10 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
     private final ModelPart leftLeg;
     private final ModelPart rightEar;
     private final ModelPart leftEar;
+    private final ModelPart bandTail;   // 머리띠 꼬리 (투창)
+    private final ModelPart scarfTail;  // 목도리 꼬리 (단검)
+    private final ModelPart skirt;      // 로브 자락 (주술사)
+    private final ModelPart loin;       // 허리천
 
     private final boolean heavy;
     private final float baseLean;
@@ -52,6 +62,10 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
         this.leftLeg = root.getChild("left_leg");
         this.rightEar = this.head.getChild("right_ear");
         this.leftEar = this.head.getChild("left_ear");
+        this.bandTail = this.head.hasChild("band_tail") ? this.head.getChild("band_tail") : null;
+        this.scarfTail = this.body.hasChild("scarf_tail") ? this.body.getChild("scarf_tail") : null;
+        this.skirt = this.body.hasChild("skirt") ? this.body.getChild("skirt") : null;
+        this.loin = this.body.hasChild("loin") ? this.body.getChild("loin") : null;
 
         this.heavy = heavy;
         this.baseLean = heavy ? 0.15F : 0.35F;      // 몸을 앞으로 숙이는 정도
@@ -68,6 +82,11 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
 
     /** 고블린: 큰 머리, 뾰족한 귀, 긴 매부리코, 긴 팔 (몸통 기준점은 엉덩이) */
     public static LayerDefinition createBodyLayer() {
+        return createVariantLayer("goblin");
+    }
+
+    /** 고블린 기본 체형 + 종류별 장식 (variant: goblin / thrower / rogue / shaman) */
+    public static LayerDefinition createVariantLayer(String variant) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
@@ -101,10 +120,86 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
                 CubeListBuilder.create().texOffs(0, 32).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 7.0F, 3.0F),
                 PartPose.offset(2.0F, 17.0F, 0.0F));
 
-        return LayerDefinition.create(mesh, 64, 64);
+        decorate(root, variant);
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     /** 오크: 넓은 어깨와 굵은 팔, 작은 머리, 엄니, 어깨 갑옷 */
+    /** 종류별 장식 큐브. 텍스처의 x 64 이상 영역(128x128)을 사용해요 */
+    private static void decorate(PartDefinition root, String variant) {
+        PartDefinition head = root.getChild("head");
+        PartDefinition body = root.getChild("body");
+
+        // 공통: 왼쪽 귀 끝에 매달린 귀걸이
+        head.getChild("left_ear").addOrReplaceChild("ear_ring", CubeListBuilder.create().texOffs(64, 20)
+                .addBox(2.5F, 1.5F, -0.5F, 1.0F, 2.0F, 1.0F), PartPose.ZERO);
+
+        if (!variant.equals("shaman")) { // 허리천 (몸이 걸을 때 흔들려요)
+            body.addOrReplaceChild("loin", CubeListBuilder.create().texOffs(64, 12)
+                    .addBox(-3.0F, 0.0F, 0.0F, 6.0F, 6.0F, 1.0F), PartPose.offset(0.0F, 0.0F, -2.5F));
+        }
+
+        switch (variant) {
+            case "goblin" -> { // 뼈 목걸이 + 이빨 펜던트
+                body.addOrReplaceChild("necklace", CubeListBuilder.create().texOffs(64, 0)
+                        .addBox(-3.5F, -9.5F, -2.5F, 7.0F, 1.0F, 5.0F), PartPose.ZERO);
+                body.addOrReplaceChild("pendant", CubeListBuilder.create().texOffs(64, 8)
+                        .addBox(-1.0F, -8.5F, -3.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
+            }
+            case "thrower" -> { // 등의 화살통(창통) + 휘날리는 머리띠 매듭
+                body.addOrReplaceChild("quiver", CubeListBuilder.create().texOffs(64, 24)
+                        .addBox(-1.5F, -9.0F, 2.0F, 3.0F, 8.0F, 3.0F), PartPose.rotation(0.15F, 0.0F, 0.0F));
+                head.addOrReplaceChild("knot", CubeListBuilder.create().texOffs(80, 24)
+                        .addBox(-1.0F, -4.0F, 4.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
+                head.addOrReplaceChild("band_tail", CubeListBuilder.create().texOffs(88, 24)
+                        .addBox(-0.5F, 0.0F, 0.0F, 1.0F, 4.0F, 1.0F), PartPose.offset(0.0F, -3.0F, 4.5F));
+            }
+            case "rogue" -> { // 목도리 + 휘날리는 목도리 꼬리 + 허리 주머니
+                head.addOrReplaceChild("scarf", CubeListBuilder.create().texOffs(64, 36)
+                        .addBox(-4.5F, -1.5F, -3.5F, 9.0F, 2.0F, 7.0F), PartPose.ZERO);
+                body.addOrReplaceChild("scarf_tail", CubeListBuilder.create().texOffs(100, 36)
+                        .addBox(-1.0F, 0.0F, 0.0F, 2.0F, 9.0F, 1.0F), PartPose.offset(0.0F, -8.0F, 2.0F));
+                body.addOrReplaceChild("pouch_l", CubeListBuilder.create().texOffs(64, 48)
+                        .addBox(3.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F), PartPose.ZERO);
+                body.addOrReplaceChild("pouch_r", CubeListBuilder.create().texOffs(64, 48)
+                        .addBox(-5.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F), PartPose.ZERO);
+            }
+            case "shaman" -> { // 가면 뿔 + 구슬 목걸이/해골 부적 + 흔들리는 로브 자락
+                head.addOrReplaceChild("horn_l", CubeListBuilder.create().texOffs(108, 0)
+                        .addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(2.0F, -8.0F, 0.0F, 0.0F, 0.0F, -0.35F));
+                head.addOrReplaceChild("horn_r", CubeListBuilder.create().texOffs(108, 0)
+                        .addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(-2.0F, -8.0F, 0.0F, 0.0F, 0.0F, 0.35F));
+                body.addOrReplaceChild("beads", CubeListBuilder.create().texOffs(64, 0)
+                        .addBox(-3.5F, -9.5F, -2.5F, 7.0F, 1.0F, 5.0F), PartPose.ZERO);
+                body.addOrReplaceChild("charm", CubeListBuilder.create().texOffs(96, 56)
+                        .addBox(-1.0F, -8.5F, -3.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
+                body.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(64, 56)
+                        .addBox(-4.0F, 0.0F, -3.0F, 8.0F, 7.0F, 6.0F), PartPose.ZERO);
+            }
+            default -> { }
+        }
+    }
+
+    /** 오크 장식: 털 목깃, 허리 해골, 어깨 가시 */
+    private static void decorateOrc(PartDefinition root) {
+        PartDefinition body = root.getChild("body");
+        body.addOrReplaceChild("collar", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-6.0F, -10.0F, -3.5F, 12.0F, 2.0F, 7.0F), PartPose.ZERO);
+        body.addOrReplaceChild("belt_skull", CubeListBuilder.create().texOffs(64, 12)
+                .addBox(-1.5F, -2.0F, -3.5F, 3.0F, 3.0F, 1.0F), PartPose.ZERO);
+
+        PartDefinition rp = root.getChild("right_arm").getChild("right_pauldron");
+        rp.addOrReplaceChild("spike_r1", CubeListBuilder.create().texOffs(64, 20)
+                .addBox(-2.5F, -6.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.ZERO);
+        rp.addOrReplaceChild("spike_r2", CubeListBuilder.create().texOffs(64, 20)
+                .addBox(-0.5F, -6.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.ZERO);
+        PartDefinition lp = root.getChild("left_arm").getChild("left_pauldron");
+        lp.addOrReplaceChild("spike_l1", CubeListBuilder.create().texOffs(64, 20)
+                .addBox(-0.5F, -6.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.ZERO);
+        lp.addOrReplaceChild("spike_l2", CubeListBuilder.create().texOffs(64, 20)
+                .addBox(1.5F, -6.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.ZERO);
+    }
+
     public static LayerDefinition createOrcLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
@@ -149,7 +244,8 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
                 CubeListBuilder.create().texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 8.0F, 4.0F),
                 PartPose.offset(3.0F, 16.0F, 0.0F));
 
-        return LayerDefinition.create(mesh, 64, 64);
+        decorateOrc(root);
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     @Override
@@ -261,6 +357,35 @@ public class GoblinModel<T extends AbstractGoblin> extends EntityModel<T> implem
             this.leftArm.xRot = leftPump;
             this.rightArm.zRot = 0.05F + sway;
             this.leftArm.zRot = -0.05F - sway;
+        }
+
+        // ---- 피격 반응: 맞으면 몸을 뒤로 젖히고 팔을 퍼덕임 ----
+        float flinch = entity.hurtTime > 0 ? entity.hurtTime / 10.0F : 0.0F;
+        if (flinch > 0.0F) {
+            this.body.xRot -= flinch * 0.45F;
+            this.head.xRot -= flinch * 0.35F;
+            this.rightArm.zRot += flinch * 0.5F;
+            this.leftArm.zRot -= flinch * 0.5F;
+        }
+
+        // ---- 한가할 땐 머리를 갸웃거리는 버릇 ----
+        float fidget = Mth.sin(ageInTicks * 0.031F) * Mth.sin(ageInTicks * 0.017F);
+        this.head.zRot = aggressive ? 0.0F : fidget * 0.18F;
+
+        // ---- 장식이 걸음/숨결에 맞춰 흔들림 (관성으로 뒤로 쏠림) ----
+        float wind = limbSwingAmount;
+        if (this.bandTail != null) {
+            this.bandTail.xRot = 0.3F + wind * 0.7F + Mth.sin(ageInTicks * 0.15F) * 0.15F;
+            this.bandTail.zRot = Mth.sin(ageInTicks * 0.1F) * 0.12F;
+        }
+        if (this.scarfTail != null) {
+            this.scarfTail.xRot = 0.15F + wind * 0.9F + Mth.sin(ageInTicks * 0.2F) * 0.1F;
+        }
+        if (this.skirt != null) {
+            this.skirt.xRot = Mth.cos(swing) * 0.25F * wind + Mth.sin(ageInTicks * 0.1F) * 0.03F;
+        }
+        if (this.loin != null) {
+            this.loin.xRot = Mth.abs(Mth.cos(swing)) * 0.3F * wind + Mth.sin(ageInTicks * 0.1F) * 0.03F;
         }
 
         // 공격 동작: 종류와 행동(던지기/찌르기/내리찍기)에 따라 달라요

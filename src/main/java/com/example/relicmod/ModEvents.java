@@ -21,6 +21,7 @@ public class ModEvents {
         event.put(ModEntities.GOBLIN_ROGUE.get(), GoblinRogue.createAttributes().build());
         event.put(ModEntities.GOBLIN_BRUTE.get(), GoblinBrute.createAttributes().build());
         event.put(ModEntities.GOBLIN_SHAMAN.get(), GoblinShaman.createAttributes().build());
+        event.put(ModEntities.GOBLIN_GEO.get(), Goblin.createAttributes().build());
     }
 
     @SubscribeEvent

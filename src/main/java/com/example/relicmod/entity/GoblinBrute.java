@@ -50,10 +50,13 @@ public class GoblinBrute extends AbstractGoblin {
     private static final int STATE_NONE = 0;
     private static final int STATE_WINDUP = 1;   // 팔을 머리 위로 번쩍
     private static final int STATE_PICKUP = 2;   // 허리를 숙여 바위를 뽑는 중
+    private static final int STATE_SLAM = 3;     // 내리찍는 순간 (연출용, 약 0.45초)
+    private static final int STATE_THROW = 4;    // 바위를 던지는 순간 (연출용, 약 0.45초)
 
     private int slamCooldown = 100;
     private int rockCooldown = 60;
     private boolean rockPending;
+    private int actionAnimTicks;   // 내리찍기/던지기 연출이 남은 시간
 
     public GoblinBrute(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -94,6 +97,16 @@ public class GoblinBrute extends AbstractGoblin {
         return this.entityData.get(STATE) == STATE_PICKUP;
     }
 
+    /** 내리찍는 연출 중인지 */
+    public boolean isSlamStriking() {
+        return this.entityData.get(STATE) == STATE_SLAM;
+    }
+
+    /** 바위를 던지는 연출 중인지 */
+    public boolean isThrowing() {
+        return this.entityData.get(STATE) == STATE_THROW;
+    }
+
     private void setState(int state) {
         this.entityData.set(STATE, state);
     }
@@ -130,6 +143,12 @@ public class GoblinBrute extends AbstractGoblin {
         super.aiStep();
         if (this.slamCooldown > 0) this.slamCooldown--;
         if (this.rockCooldown > 0) this.rockCooldown--;
+        if (!this.level().isClientSide && this.actionAnimTicks > 0 && --this.actionAnimTicks == 0) {
+            int s = this.entityData.get(STATE);
+            if (s == STATE_SLAM || s == STATE_THROW) {
+                this.setState(STATE_NONE);
+            }
+        }
     }
 
     @Override
@@ -193,12 +212,13 @@ public class GoblinBrute extends AbstractGoblin {
 
         @Override
         public void stop() {
-            mob.setState(STATE_NONE);
+            if (mob.actionAnimTicks <= 0) mob.setState(STATE_NONE);
             this.windup = 0;
         }
 
         private void slam() {
-            mob.setState(STATE_NONE);
+            mob.setState(STATE_SLAM);
+            mob.actionAnimTicks = 9;
             mob.swing(InteractionHand.MAIN_HAND);   // 방망이를 내리찍는 동작
             mob.slamCooldown = 160 + mob.getRandom().nextInt(60); // 8~11초마다
             mob.rockPending = true;                                // 이어서 바위 던지기
@@ -233,6 +253,7 @@ public class GoblinBrute extends AbstractGoblin {
                 mob.rockPending = false;
                 return false;
             }
+            if (mob.actionAnimTicks > 0) return false; // 내리찍는 연출이 끝난 뒤에 바위를 뽑아요
             if (mob.rockPending) {
                 if (!mob.hasLineOfSight(target)) {
                     mob.rockPending = false;
@@ -286,7 +307,7 @@ public class GoblinBrute extends AbstractGoblin {
 
         @Override
         public void stop() {
-            mob.setState(STATE_NONE);
+            if (mob.actionAnimTicks <= 0) mob.setState(STATE_NONE);
             mob.setBoulderStage(0);
             mob.rockPending = false;
             mob.rockCooldown = 100 + mob.getRandom().nextInt(60);
@@ -316,6 +337,8 @@ public class GoblinBrute extends AbstractGoblin {
             double dz = target.getZ() - boulder.getZ();
             double horizontal = Math.sqrt(dx * dx + dz * dz);
             boulder.shoot(dx, dy + horizontal * 0.1D, dz, 1.15F, 3.0F);
+            mob.setState(STATE_THROW);
+            mob.actionAnimTicks = 9;
             mob.swing(InteractionHand.MAIN_HAND);
             level.playSound(null, mob.blockPosition(), SoundEvents.SNOWBALL_THROW,
                     SoundSource.HOSTILE, 1.2F, 0.4F);
