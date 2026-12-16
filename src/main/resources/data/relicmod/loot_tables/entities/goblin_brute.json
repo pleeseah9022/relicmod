@@ -54,7 +54,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "relicmod:goblin_club",
+          "name": "relicmod:goblin_gauntlet",
           "conditions": [
             {
               "condition": "minecraft:random_chance",

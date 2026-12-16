@@ -12,6 +12,8 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.PlayState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -65,6 +67,12 @@ public class GoblinRogue extends AbstractGoblin {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         addPackTargets();
+    }
+
+    @Override
+    protected PlayState chooseAnimation(AnimationState<AbstractGoblin> state) {
+        if (this.attackAnimTicks <= 0 && this.getDeltaMovement().horizontalDistance() > 0.55D) return play(state, "dash", LOOP); // 대쉬 중
+        return super.chooseAnimation(state);
     }
 
     @Override

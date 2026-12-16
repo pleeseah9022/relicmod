@@ -1,6 +1,20 @@
 package com.example.relicmod.entity;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.registries.ForgeRegistries;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -29,14 +43,69 @@ import java.util.EnumSet;
 import java.util.UUID;
 
 /** 모든 고블린 종류의 공통 부모 */
-public abstract class AbstractGoblin extends Monster {
+public abstract class AbstractGoblin extends Monster implements GeoEntity {
     @Nullable
     private UUID ownerId;      // 플레이어가 소환한 아군 고블린이면 주인
     private int lifespan = -1; // 소환된 고블린의 남은 수명(틱), -1이면 일반 고블린
 
     protected AbstractGoblin(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        this.setCanPickUpLoot(true); // 바닥 아이템을 주워 가요
+        this.setCanPickUpLoot(false); // 모델에 보이지 않는 물건을 줍지 않도록
+    }
+
+    // ---------------- GeckoLib 애니메이션 ----------------
+
+    protected static final int LOOP = 0;   // 계속 반복
+    protected static final int ONCE = 1;   // 한 번 재생
+    protected static final int HOLD = 2;   // 한 번 재생하고 마지막 자세 유지 (끝 자세가 기본 자세라 자연스럽게 이어져요)
+    protected static final int ATTACK_ANIM_TICKS = 11;   // 근접 공격 동작을 보여주는 시간 (바닐라 휘두르기는 6틱이라 짧아서 따로 셈)
+    private static final Map<String, RawAnimation> RAW = new HashMap<>();
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private String animPrefix;
+    protected int attackAnimTicks;
+
+    @Override
+    public void swing(InteractionHand hand, boolean updateSelf) {
+        super.swing(hand, updateSelf);
+        this.attackAnimTicks = ATTACK_ANIM_TICKS;   // 서버와 클라이언트 양쪽에서 호출돼요
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4, this::chooseAnimation));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    /** 몹의 상태를 보고 재생할 애니메이션을 골라요. 종류별 몹이 덮어써서 특별 동작을 추가해요 */
+    protected PlayState chooseAnimation(AnimationState<AbstractGoblin> state) {
+        if (this.attackAnimTicks > 0) return play(state, "attack", HOLD);
+        boolean aggro = this.isAggressive();
+        if (state.isMoving()) return play(state, aggro ? "aggro_walk" : "walk", LOOP);
+        return play(state, aggro ? "aggro_idle" : "idle", LOOP);
+    }
+
+    /** 이 몹 전용 애니메이션 파일(animation.<엔티티이름>.<이름>)에서 name을 재생 */
+    protected final PlayState play(AnimationState<AbstractGoblin> state, String name, int mode) {
+        if (this.animPrefix == null) {
+            ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(this.getType());
+            this.animPrefix = "animation." + (key == null ? "goblin" : key.getPath()) + ".";
+        }
+        final String full = this.animPrefix + name;
+        RawAnimation raw = RAW.computeIfAbsent(full + "#" + mode, k -> {
+            RawAnimation b = RawAnimation.begin();
+            return mode == LOOP ? b.thenLoop(full) : mode == HOLD ? b.thenPlayAndHold(full) : b.thenPlay(full);
+        });
+        return state.setAndContinue(raw);
+    }
+
+    /** 바닐라의 무작위 갑옷/장비가 눈에 안 보이게 붙는 걸 막아요 (무기는 각 몹이 필요하면 직접 줘요) */
+    @Override
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
     }
 
     // ---------------- 소환 / 아군 ----------------
@@ -75,6 +144,7 @@ public abstract class AbstractGoblin extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (this.attackAnimTicks > 0) this.attackAnimTicks--;
         if (this.lifespan > 0 && !this.level().isClientSide && --this.lifespan == 0) {
             if (this.level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.6D, this.getZ(),

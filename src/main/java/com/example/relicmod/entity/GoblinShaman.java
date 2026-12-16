@@ -16,6 +16,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.PlayState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -93,6 +95,17 @@ public class GoblinShaman extends AbstractGoblin {
     @Override
     public boolean isPickingUp() {
         return this.getCastType() == SUMMON;  // 몸을 숙여 땅에 마력을 불어넣음
+    }
+
+    @Override
+    protected PlayState chooseAnimation(AnimationState<AbstractGoblin> state) {
+        switch (this.getCastType()) {   // 주문마다 지팡이로 땅을 찍는 방식이 달라요
+            case RALLY: return play(state, "cast_rally", HOLD);
+            case CURSE: return play(state, "cast_curse", HOLD);
+            case SUMMON: return play(state, "cast_summon", HOLD);
+            case WARD: return play(state, "cast_ward", HOLD);
+            default: return super.chooseAnimation(state);
+        }
     }
 
     @Override

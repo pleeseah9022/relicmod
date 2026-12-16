@@ -17,6 +17,8 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.PlayState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -72,6 +74,16 @@ public class GoblinBrute extends AbstractGoblin {
                 .add(Attributes.ARMOR, 8.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.7)
                 .add(Attributes.FOLLOW_RANGE, 28.0);
+    }
+
+    @Override
+    protected PlayState chooseAnimation(AnimationState<AbstractGoblin> state) {
+        if (this.getBoulderStage() == 1) return play(state, "pickup", HOLD);      // 땅에서 바위를 뽑는 중
+        if (this.getBoulderStage() == 2) return play(state, "lift", HOLD);        // 바위를 머리 위로
+        if (this.isSlamStriking()) return play(state, "slam", HOLD);              // 땅 내려치기
+        if (this.isThrowing()) return play(state, "throw", HOLD);                 // 바위 던지기
+        if (this.isWindingUp()) return play(state, "slam_windup", HOLD);          // 내려치기 예고
+        return super.chooseAnimation(state);
     }
 
     @Override
@@ -149,11 +161,6 @@ public class GoblinBrute extends AbstractGoblin {
                 this.setState(STATE_NONE);
             }
         }
-    }
-
-    @Override
-    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
-        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.GOBLIN_CLUB.get()));
     }
 
     @Override protected SoundEvent voiceAmbient() { return ModSounds.BRUTE_AMBIENT.get(); }

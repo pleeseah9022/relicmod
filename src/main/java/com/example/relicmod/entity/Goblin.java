@@ -1,6 +1,11 @@
 package com.example.relicmod.entity;
 
+import com.example.relicmod.registry.ModItems;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.example.relicmod.ai.CircleStrafeGoal;
@@ -15,6 +20,11 @@ public class Goblin extends AbstractGoblin {
     public Goblin(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 5;
+    }
+
+    @Override
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.GOBLIN_CLUB.get()));   // 일반 고블린은 방망이
     }
 
     public static AttributeSupplier.Builder createAttributes() {

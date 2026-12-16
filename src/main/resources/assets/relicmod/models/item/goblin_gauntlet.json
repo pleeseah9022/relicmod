@@ -1,0 +1,6 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "relicmod:item/goblin_gauntlet"
+  }
+}

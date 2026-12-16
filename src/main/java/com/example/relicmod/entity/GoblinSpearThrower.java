@@ -10,6 +10,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.PlayState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -80,6 +82,12 @@ public class GoblinSpearThrower extends AbstractGoblin implements RangedAttackMo
     public boolean doHurtTarget(Entity target) {
         this.entityData.set(THROW_SWING, false);
         return super.doHurtTarget(target);
+    }
+
+    @Override
+    protected PlayState chooseAnimation(AnimationState<AbstractGoblin> state) {
+        if (this.attackAnimTicks > 0 && this.isThrowSwing()) return play(state, "throw", HOLD);  // 창 던지기
+        return super.chooseAnimation(state);
     }
 
     @Override
