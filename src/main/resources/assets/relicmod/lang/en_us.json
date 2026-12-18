@@ -32,10 +32,9 @@
   "entity.relicmod.curse_bolt": "Curse Orb",
   "item.relicmod.goblin_staff.ability1": "§eRight-click§7: fire a curse orb (slowness, weakness or blindness)",
   "item.relicmod.goblin_staff.ability2": "§eSneak + Right-click§7: rally - speed & strength for you and allies (15s cooldown)",
-  "item.relicmod.goblin_staff.ability3": "§eHold Right-click§7: summon 2 goblins that fight for 30s (25s cooldown)",
-  "item.relicmod.goblin_staff.lore1": "§8The staff of the Goblin Shaman, humming with curses, courage and calling.",
+  "item.relicmod.goblin_staff.ability3": "§eHold right-click§7: Bind - enemies around where you aim are tangled in vines and can't move for 3s (20s cooldown)",
+  "item.relicmod.goblin_staff.lore1": "§8The Goblin Shaman's staff, carrying the power of curses, fury, and binding.",
   "item.relicmod.goblin_staff.cooldown": "§cReady in %ss",
-  "item.relicmod.goblin_staff.limit": "§cToo many summoned goblins",
   "item.relicmod.goblin_gauntlet": "Orc Gauntlet",
   "item.relicmod.goblin_gauntlet.ability1": "§eRight-click§7: ground slam (shockwave + tremor, 8s cooldown)",
   "item.relicmod.goblin_gauntlet.ability2": "§eRight-click within 3s after the slam§7: tear up and throw a boulder",
@@ -44,5 +43,7 @@
   "item.relicmod.goblin_gauntlet.cooldown": "§cGround slam isn't ready yet",
   "item.relicmod.goblin_gauntlet.combo": "§eRight-click within 3s: tear up and throw a boulder!",
   "item.relicmod.goblin_club.ability1": "§7A heavy blow that knocks enemies far back",
-  "item.relicmod.goblin_club.lore1": "§8The spiked wooden club swung by common goblins."
+  "item.relicmod.goblin_club.lore1": "§8The spiked wooden club swung by common goblins.",
+  "item.relicmod.goblin_staff.nobind": "§cNothing to bind there",
+  "effect.relicmod.binding": "Bound"
 }

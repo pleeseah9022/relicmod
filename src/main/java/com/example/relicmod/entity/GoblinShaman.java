@@ -1,6 +1,15 @@
 package com.example.relicmod.entity;
 
+import com.example.relicmod.combat.Binding;
 import com.example.relicmod.combat.Summoning;
+import com.example.relicmod.registry.ModEffects;
+import com.example.relicmod.registry.ModEntities;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
+import org.jetbrains.annotations.Nullable;
+import java.util.ArrayList;
 import com.example.relicmod.registry.ModItems;
 import com.example.relicmod.registry.ModSounds;
 import net.minecraft.sounds.SoundEvent;
@@ -39,9 +48,10 @@ import java.util.List;
  * 고블린 주술사: 부대 뒤에서 마법으로 지원하는 약한 마법사 (우선 처치 대상)
  *  - 투지 주문: 주변 고블린에게 속도+힘 (12초) + 약간 회복, 마력의 연결선이 보여요
  *  - 저주 구체: 느린 구체, 맞으면 구속/나약함/실명 중 하나
- *  - 소환: 고블린 2마리를 불러내요 (30초 뒤 사라짐, 전리품 없음, 주변 최대 4마리)
+ *  - 속박: 대상 발밑에 초록 마법진을 그려요. 마지막 0.5초에 위치가 고정되고, 그때 안에 있으면 덩굴에 묶여 2.5초간 꼼짝 못 해요
  *  - 방어: 플레이어가 바짝 붙으면 충격파로 밀어내고 연기와 함께 순간이동
  * 주문은 한 번에 하나만, 사이에 쉬는 시간이 있어요.
+ * 주술사는 언제 어떻게 나타나든 항상 고블린 호위 무리(3~5마리)와 함께 나타나고, 그들이 따라다녀요.
  */
 public class GoblinShaman extends AbstractGoblin {
     private static final EntityDataAccessor<Integer> CAST =
@@ -50,13 +60,15 @@ public class GoblinShaman extends AbstractGoblin {
     private static final int NONE = 0;
     private static final int RALLY = 1;
     private static final int CURSE = 2;
-    private static final int SUMMON = 3;
+    private static final int BIND = 3;
+    private static final double BIND_RADIUS = 2.4D;
     private static final int WARD = 4;
 
     private int globalCooldown = 60;
     private int rallyCooldown = 60;
     private int curseCooldown = 40;
-    private int summonCooldown = 160;
+    private int bindCooldown = 160;
+    private Vec3 bindSpot = Vec3.ZERO;   // 속박 마법진 위치
     private int wardCooldown = 0;
 
     public GoblinShaman(EntityType<? extends Monster> type, Level level) {
@@ -94,7 +106,7 @@ public class GoblinShaman extends AbstractGoblin {
 
     @Override
     public boolean isPickingUp() {
-        return this.getCastType() == SUMMON;  // 몸을 숙여 땅에 마력을 불어넣음
+        return this.getCastType() == BIND;    // 몸을 숙여 지팡이로 땅을 두드림
     }
 
     @Override
@@ -102,7 +114,7 @@ public class GoblinShaman extends AbstractGoblin {
         switch (this.getCastType()) {   // 주문마다 지팡이로 땅을 찍는 방식이 달라요
             case RALLY: return play(state, "cast_rally", HOLD);
             case CURSE: return play(state, "cast_curse", HOLD);
-            case SUMMON: return play(state, "cast_summon", HOLD);
+            case BIND: return play(state, "cast_bind", HOLD);
             case WARD: return play(state, "cast_ward", HOLD);
             default: return super.chooseAnimation(state);
         }
@@ -140,9 +152,48 @@ public class GoblinShaman extends AbstractGoblin {
         if (this.globalCooldown > 0) this.globalCooldown--;
         if (this.rallyCooldown > 0) this.rallyCooldown--;
         if (this.curseCooldown > 0) this.curseCooldown--;
-        if (this.summonCooldown > 0) this.summonCooldown--;
+        if (this.bindCooldown > 0) this.bindCooldown--;
         if (this.wardCooldown > 0) this.wardCooldown--;
         super.aiStep();
+    }
+
+    // ---------------- 호위 무리 ----------------
+
+    /** 스폰 방식(자연/알/명령)과 상관없이 항상 고블린 호위와 함께 나타나요 */
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        data = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        if (reason != MobSpawnType.MOB_SUMMONED) {
+            spawnEscort(level, difficulty, reason);
+        }
+        return data;
+    }
+
+    private void spawnEscort(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason) {
+        List<EntityType<? extends AbstractGoblin>> party = new ArrayList<>();
+        int clubs = 2 + this.random.nextInt(2);                        // 방망이 고블린 2~3
+        for (int i = 0; i < clubs; i++) party.add(ModEntities.GOBLIN.get());
+        party.add(ModEntities.GOBLIN_SPEAR_THROWER.get());             // 투창 1
+        if (this.random.nextBoolean()) party.add(ModEntities.GOBLIN_ROGUE.get());   // 단검 0~1
+        for (EntityType<? extends AbstractGoblin> type : party) {
+            for (int attempt = 0; attempt < 8; attempt++) {
+                AbstractGoblin escort = type.create(level.getLevel());
+                if (escort == null) break;
+                double angle = this.random.nextDouble() * Math.PI * 2.0D;
+                double radius = 1.5D + this.random.nextDouble() * 2.0D;
+                escort.moveTo(this.getX() + Math.cos(angle) * radius, this.getY(), this.getZ() + Math.sin(angle) * radius,
+                        this.random.nextFloat() * 360.0F, 0.0F);
+                if (!level.noCollision(escort)) {
+                    escort.discard();
+                    continue;
+                }
+                escort.finalizeSpawn(level, difficulty, reason, null, null);
+                escort.setLeader(this.getUUID());
+                level.addFreshEntity(escort);
+                break;
+            }
+        }
     }
 
     // ---------------- 주문 ----------------
@@ -152,11 +203,6 @@ public class GoblinShaman extends AbstractGoblin {
         AABB box = this.getBoundingBox().inflate(range);
         return this.level().getEntitiesOfClass(AbstractGoblin.class, box,
                 g -> g != this && g.isAlive() && !g.isAllied() && !(g instanceof GoblinShaman));
-    }
-
-    private int countSummons() {
-        return this.level().getEntitiesOfClass(Goblin.class, this.getBoundingBox().inflate(40.0D),
-                g -> g.isSummoned() && !g.isAllied() && g.isAlive()).size();
     }
 
     private void rally() {
@@ -187,14 +233,13 @@ public class GoblinShaman extends AbstractGoblin {
         this.curseCooldown = 80 + this.random.nextInt(40);
     }
 
-    private void summon() {
+    /** 속박: 마법진 안에 있던 대상(고블린 제외)을 덩굴로 묶어요 */
+    private void bind() {
         if (!(this.level() instanceof ServerLevel server)) return;
-        int room = 4 - countSummons();
-        if (room > 0) {
-            Summoning.summonGoblins(server, this.position(), Math.min(2, room), null, this.getTarget(), 600);
-            this.playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1.0F, 1.0F);
-        }
-        this.summonCooldown = 500 + this.random.nextInt(200); // 25~35초
+        Binding.bindArea(server, this.bindSpot, BIND_RADIUS, e -> e != this && !(e instanceof AbstractGoblin), 50);
+        this.playSound(SoundEvents.EVOKER_FANGS_ATTACK, 1.0F, 0.8F);
+        this.playSound(SoundEvents.GRASS_BREAK, 1.0F, 0.7F);
+        this.bindCooldown = 400 + this.random.nextInt(200);   // 20~30초
     }
 
     /** 방어: 가까이 붙은 대상을 충격파로 밀어내고 연기와 함께 순간이동 */
@@ -256,8 +301,8 @@ public class GoblinShaman extends AbstractGoblin {
                     if (!g.hasEffect(MobEffects.DAMAGE_BOOST)) return RALLY; // 버프가 필요한 동료가 있을 때만
                 }
             }
-            if (mob.summonCooldown <= 0 && dist >= 5.0D && dist <= 22.0D
-                    && mob.countSummons() < 4 && r.nextInt(4) == 0) return SUMMON;
+            if (mob.bindCooldown <= 0 && dist >= 4.0D && dist <= 18.0D && mob.hasLineOfSight(target)
+                    && !target.hasEffect(ModEffects.BINDING.get()) && r.nextInt(3) == 0) return BIND;
             if (mob.curseCooldown <= 0 && dist >= 4.0D && dist <= 16.0D
                     && mob.hasLineOfSight(target) && r.nextInt(3) == 0) return CURSE;
             return NONE;
@@ -274,10 +319,12 @@ public class GoblinShaman extends AbstractGoblin {
             this.timer = switch (this.spell) {
                 case RALLY -> 20;
                 case CURSE -> 12;
-                case SUMMON -> 30;
+                case BIND -> 30;
                 default -> 6;
             };
             mob.setCast(this.spell);
+            LivingEntity first = mob.getTarget();
+            if (this.spell == BIND && first != null) mob.bindSpot = first.position();
             mob.getNavigation().stop();
             mob.playSound(ModSounds.SHAMAN_CAST.get(), 1.0F, 1.0F);
         }
@@ -292,11 +339,15 @@ public class GoblinShaman extends AbstractGoblin {
                 server.sendParticles(ParticleTypes.WITCH, mob.getX(), mob.getY() + 1.6D, mob.getZ(),
                         2, 0.3D, 0.3D, 0.3D, 0.02D);
             }
+            if (this.spell == BIND && target != null && mob.level() instanceof ServerLevel srv) {
+                if (this.timer > 10) mob.bindSpot = target.position();   // 마지막 0.5초 전까지는 대상을 따라가요
+                if (this.timer % 4 == 0) Binding.telegraph(srv, mob.bindSpot, BIND_RADIUS);   // 예고: 마법진
+            }
             if (--this.timer <= 0) {
                 switch (this.spell) {
                     case RALLY -> mob.rally();
                     case CURSE -> mob.curse();
-                    case SUMMON -> mob.summon();
+                    case BIND -> mob.bind();
                     default -> mob.ward();
                 }
             }

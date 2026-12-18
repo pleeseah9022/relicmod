@@ -1,5 +1,6 @@
 package com.example.relicmod.item;
 
+import com.example.relicmod.combat.Binding;
 import com.example.relicmod.combat.Summoning;
 import com.example.relicmod.entity.AbstractGoblin;
 import com.example.relicmod.entity.CurseBolt;
@@ -16,7 +17,12 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
@@ -27,13 +33,13 @@ import net.minecraft.world.phys.Vec3;
  * 고블린 주술사의 지팡이: 주술사의 주문을 플레이어도 그대로 써요.
  *  우클릭(짧게)        : 저주 구체 (구속/나약함/실명 중 하나)
  *  웅크리고 우클릭      : 투지 주문 - 나와 아군(길들인 동물, 소환 고블린)에게 속도+힘 (쿨타임 15초)
- *  우클릭 길게(2초)     : 고블린 2마리 소환 - 30초간 함께 싸움 (쿨타임 25초, 최대 4마리)
+ *  우클릭 길게(2초)     : 속박 - 조준한 곳 주변의 적을 덩굴로 묶어 3초간 꼼짝 못 하게 (쿨타임 20초)
  * 주문마다 쿨타임이 달라서 화면 아이템 쿨타임 대신 액션바 안내로 알려줘요.
  */
 public class GoblinStaffItem extends GoblinWeaponItem {
     private static final String KEY_CURSE = "relicmod_staff_curse_at";
     private static final String KEY_RALLY = "relicmod_staff_rally_at";
-    private static final String KEY_SUMMON = "relicmod_staff_summon_at";
+    private static final String KEY_BIND = "relicmod_staff_bind_at";
 
     public GoblinStaffItem(Properties props) {
         super(props, 4.0D, 1.2D, 3, 1);
@@ -75,7 +81,7 @@ public class GoblinStaffItem extends GoblinWeaponItem {
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
-        player.startUsingItem(hand); // 짧게 놓으면 저주 구체, 길게 누르면 소환
+        player.startUsingItem(hand); // 짧게 놓으면 저주 구체, 길게 누르면 속박
         return InteractionResultHolder.consume(stack);
     }
 
@@ -87,21 +93,20 @@ public class GoblinStaffItem extends GoblinWeaponItem {
         CompoundTag data = player.getPersistentData();
         InteractionHand hand = player.getUsedItemHand();
 
-        if (charge >= 40) { // 소환
-            if (!ready(player, data, KEY_SUMMON, now)) return;
-            int owned = server.getEntitiesOfClass(AbstractGoblin.class,
-                    new AABB(player.blockPosition()).inflate(48.0D),
-                    g -> g.isAlive() && player.getUUID().equals(g.getOwnerId())).size();
-            if (owned >= 4) {
-                player.displayClientMessage(Component.translatable("item.relicmod.goblin_staff.limit"), true);
+        if (charge >= 40) { // 속박
+            if (!ready(player, data, KEY_BIND, now)) return;
+            Vec3 center = aimPoint(server, player);
+            int bound = Binding.bindArea(server, center, 3.0D,
+                    e -> e != player && !(e instanceof ArmorStand)
+                            && !(e instanceof TamableAnimal pet && pet.isOwnedBy(player))
+                            && !(e instanceof AbstractGoblin g && g.isAllied()), 60);
+            if (bound == 0) {
+                player.displayClientMessage(Component.translatable("item.relicmod.goblin_staff.nobind"), true);
                 return;
             }
-            Vec3 look = player.getLookAngle();
-            Vec3 spot = player.position().add(look.x * 2.0D, 0.0D, look.z * 2.0D);
-            Summoning.summonGoblins(server, spot, Math.min(2, 4 - owned), player.getUUID(), null, 600);
-            server.playSound(null, player.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON,
-                    SoundSource.PLAYERS, 1.0F, 1.0F);
-            data.putLong(KEY_SUMMON, now + 500L);
+            server.playSound(null, player.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK,
+                    SoundSource.PLAYERS, 1.0F, 0.8F);
+            data.putLong(KEY_BIND, now + 400L);
             stack.hurtAndBreak(3, player, p -> p.broadcastBreakEvent(hand));
         } else { // 저주 구체
             if (!ready(player, data, KEY_CURSE, now)) return;
@@ -114,6 +119,18 @@ public class GoblinStaffItem extends GoblinWeaponItem {
             stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
         }
         player.getCooldowns().addCooldown(this, 8); // 연타 방지용 짧은 잠금
+    }
+
+    /** 조준한 곳: 겨눈 몹이 있으면 그 몹, 아니면 바라보는 블록 위치 (최대 18칸) */
+    private static Vec3 aimPoint(ServerLevel level, Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(18.0D));
+        HitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, limit,
+                player.getBoundingBox().expandTowards(limit.subtract(eye)).inflate(1.0D),
+                e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != player);
+        return hit != null ? hit.getLocation() : limit;
     }
 
     /** 쿨타임이 안 지났으면 남은 시간을 액션바로 알려주고 false */

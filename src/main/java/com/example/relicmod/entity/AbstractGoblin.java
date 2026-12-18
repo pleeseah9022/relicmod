@@ -118,6 +118,21 @@ public abstract class AbstractGoblin extends Monster implements GeoEntity {
         this.setCanPickUpLoot(false);
     }
 
+    // ---------------- 무리(호위) ----------------
+
+    @Nullable
+    private UUID leaderId;          // 따라다니는 우두머리(주술사). 없으면 null
+    private boolean followGoalAdded;
+
+    /** 이 고블린을 leader(주술사)를 따라다니는 호위로 만들어요 */
+    public void setLeader(@Nullable UUID leader) {
+        this.leaderId = leader;
+        if (leader != null && !this.followGoalAdded) {
+            this.followGoalAdded = true;
+            this.goalSelector.addGoal(2, new FollowLeaderGoal(this));
+        }
+    }
+
     public boolean isSummoned() {
         return this.lifespan >= 0;
     }
@@ -161,6 +176,9 @@ public abstract class AbstractGoblin extends Monster implements GeoEntity {
             tag.putUUID("RelicOwner", this.ownerId);
         }
         tag.putInt("RelicLifespan", this.lifespan);
+        if (this.leaderId != null) {
+            tag.putUUID("RelicLeader", this.leaderId);
+        }
     }
 
     @Override
@@ -168,6 +186,7 @@ public abstract class AbstractGoblin extends Monster implements GeoEntity {
         super.readAdditionalSaveData(tag);
         this.ownerId = tag.hasUUID("RelicOwner") ? tag.getUUID("RelicOwner") : null;
         this.lifespan = tag.contains("RelicLifespan") ? tag.getInt("RelicLifespan") : -1;
+        this.setLeader(tag.hasUUID("RelicLeader") ? tag.getUUID("RelicLeader") : null);
     }
 
     // ---------------- 타겟팅 ----------------
@@ -241,6 +260,53 @@ public abstract class AbstractGoblin extends Monster implements GeoEntity {
         }
     }
 
+    /** 호위 고블린이 싸우지 않을 때 우두머리(주술사)에게서 멀어지면 따라가요 */
+    static class FollowLeaderGoal extends Goal {
+        private final AbstractGoblin mob;
+        private Entity leader;
+        private int timer;
+
+        FollowLeaderGoal(AbstractGoblin mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        private Entity findLeader() {
+            if (mob.leaderId == null || !(mob.level() instanceof ServerLevel server)) return null;
+            Entity e = server.getEntity(mob.leaderId);
+            return e != null && e.isAlive() ? e : null;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.isAllied() || mob.getTarget() != null) return false;
+            this.leader = findLeader();
+            return this.leader != null && mob.distanceToSqr(this.leader) > 36.0D;   // 6칸 넘게 떨어지면
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.getTarget() == null && this.leader != null && this.leader.isAlive()
+                    && mob.distanceToSqr(this.leader) > 9.0D;   // 3칸 안으로 붙으면 멈춰요
+        }
+
+        @Override
+        public void tick() {
+            if (this.leader == null) return;
+            if (mob.distanceToSqr(this.leader) > 40.0D * 40.0D) {
+                mob.teleportTo(this.leader.getX(), this.leader.getY(), this.leader.getZ());   // 너무 멀어지면 곁으로
+            } else if (--this.timer <= 0) {
+                this.timer = 10;
+                mob.getNavigation().moveTo(this.leader, 1.1D);
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.getNavigation().stop();
+        }
+    }
+
     // ---------------- 모델/레이어가 읽는 상태 ----------------
 
     /** 모델이 쓰는 팔 자세: 0 기본(할퀴기) / 1 투창 / 2 단검(웅크림) / 3 방망이 / 4 지팡이 */
@@ -263,7 +329,7 @@ public abstract class AbstractGoblin extends Monster implements GeoEntity {
         return false;
     }
 
-    /** 주술사의 시전 종류: 0 없음 / 1 투지 / 2 저주 / 3 소환 / 4 방어 */
+    /** 주술사의 시전 종류: 0 없음 / 1 투지 / 2 저주 / 3 속박 / 4 방어 */
     public int getCastType() {
         return 0;
     }
