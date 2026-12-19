@@ -278,6 +278,7 @@ public class GoblinShaman extends AbstractGoblin {
         private final GoblinShaman mob;
         private int spell;
         private int timer;
+        private int total;   // 시전 전체 길이 (기 모으는 진행도 계산용)
 
         SpellGoal(GoblinShaman mob) {
             this.mob = mob;
@@ -316,17 +317,26 @@ public class GoblinShaman extends AbstractGoblin {
 
         @Override
         public void start() {
-            this.timer = switch (this.spell) {
-                case RALLY -> 20;
-                case CURSE -> 12;
-                case BIND -> 30;
-                default -> 6;
+            this.timer = switch (this.spell) {   // 0.5초 기 모으기 + 주문 동작 (애니메이션 길이와 같아요)
+                case RALLY -> 34;
+                case CURSE -> 26;
+                case BIND -> 42;
+                default -> 22;
             };
+            this.total = this.timer;
             mob.setCast(this.spell);
             LivingEntity first = mob.getTarget();
             if (this.spell == BIND && first != null) mob.bindSpot = first.position();
             mob.getNavigation().stop();
-            mob.playSound(ModSounds.SHAMAN_CAST.get(), 1.0F, 1.0F);
+            mob.playSound(chargeSound(this.spell), 1.1F, 1.0F);   // 기 모으는 소리
+        }
+
+        private static net.minecraft.sounds.SoundEvent chargeSound(int spell) {
+            return switch (spell) {
+                case RALLY -> ModSounds.SHAMAN_CHARGE.get();
+                case BIND -> ModSounds.SHAMAN_CHARGE_LONG.get();
+                default -> ModSounds.SHAMAN_CHARGE_QUICK.get();
+            };
         }
 
         @Override
@@ -339,11 +349,25 @@ public class GoblinShaman extends AbstractGoblin {
                 server.sendParticles(ParticleTypes.WITCH, mob.getX(), mob.getY() + 1.6D, mob.getZ(),
                         2, 0.3D, 0.3D, 0.3D, 0.02D);
             }
+            if (mob.level() instanceof ServerLevel charge) {   // 바깥의 기운이 주술사에게 빨려 들어오고, 갈수록 많아져요
+                float progress = 1.0F - (float) this.timer / (float) Math.max(1, this.total);
+                int count = 1 + (int) (progress * 3.0F);
+                for (int i = 0; i < count; i++) {
+                    double ang = mob.getRandom().nextDouble() * Math.PI * 2.0D;
+                    double rad = 1.6D + mob.getRandom().nextDouble() * 0.9D;
+                    double px = mob.getX() + Math.cos(ang) * rad;
+                    double pz = mob.getZ() + Math.sin(ang) * rad;
+                    double py = mob.getY() + 0.2D + mob.getRandom().nextDouble() * 1.7D;
+                    charge.sendParticles(ParticleTypes.ENCHANT, px, py, pz, 0,
+                            mob.getX() - px, mob.getY() + 1.6D - py, mob.getZ() - pz, 1.0D);
+                }
+            }
             if (this.spell == BIND && target != null && mob.level() instanceof ServerLevel srv) {
                 if (this.timer > 10) mob.bindSpot = target.position();   // 마지막 0.5초 전까지는 대상을 따라가요
                 if (this.timer % 4 == 0) Binding.telegraph(srv, mob.bindSpot, BIND_RADIUS);   // 예고: 마법진
             }
             if (--this.timer <= 0) {
+                mob.playSound(ModSounds.SHAMAN_CAST.get(), 1.2F, 1.0F);   // 모은 기운이 터져 나가는 소리
                 switch (this.spell) {
                     case RALLY -> mob.rally();
                     case CURSE -> mob.curse();

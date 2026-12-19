@@ -36,5 +36,8 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> SHAMAN_AMBIENT = reg("shaman.ambient");
     public static final RegistryObject<SoundEvent> SHAMAN_HURT = reg("shaman.hurt");
     public static final RegistryObject<SoundEvent> SHAMAN_DEATH = reg("shaman.death");
-    public static final RegistryObject<SoundEvent> SHAMAN_CAST = reg("shaman.cast");
+    public static final RegistryObject<SoundEvent> SHAMAN_CAST = reg("shaman.cast");                 // 주문이 발동하는 순간
+    public static final RegistryObject<SoundEvent> SHAMAN_CHARGE = reg("shaman.charge");             // 기 모으기: 투지(1.5초)
+    public static final RegistryObject<SoundEvent> SHAMAN_CHARGE_QUICK = reg("shaman.charge_quick"); // 기 모으기: 저주/방어(1.1초)
+    public static final RegistryObject<SoundEvent> SHAMAN_CHARGE_LONG = reg("shaman.charge_long");   // 기 모으기: 속박(2초)
 }
