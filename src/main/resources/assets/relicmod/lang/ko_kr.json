@@ -30,10 +30,10 @@
   "item.relicmod.goblin_shaman_spawn_egg": "고블린 주술사 스폰 알",
   "entity.relicmod.goblin_shaman": "고블린 주술사",
   "entity.relicmod.curse_bolt": "저주 구체",
-  "item.relicmod.goblin_staff.ability1": "§e우클릭§7: 저주 구체 발사 (구속·나약함·실명 중 하나)",
-  "item.relicmod.goblin_staff.ability2": "§e웅크리고 우클릭§7: 투지 주문 - 나와 아군에게 속도·힘 (쿨타임 15초)",
-  "item.relicmod.goblin_staff.ability3": "§e우클릭 길게 누르기§7: 속박 - 조준한 곳 주변의 적이 덩굴에 묶여 3초간 꼼짝 못 함 (쿨타임 20초)",
-  "item.relicmod.goblin_staff.lore1": "§8고블린 주술사의 지팡이. 저주와 투지, 그리고 속박의 힘이 깃들어 있어요.",
+  "item.relicmod.goblin_staff.ability1": "§e쉬프트 + 우클릭§7: 기술 바꾸기 (지팡이 수정 색이 바뀌어요)",
+  "item.relicmod.goblin_staff.ability2": "§e우클릭§7: 지금 기술 사용 - §c빨강§7 저주 구체(피해+약화) / §e노랑§7 투지(나와 아군 강화) / §d보라§7 속박(조준한 곳의 적을 사슬로 묶기)",
+  "item.relicmod.goblin_staff.ability3": "§7쿨타임: 저주 2초 / 투지 15초 / 속박 20초. 겨누는 대상과 범위가 기술 색깔 링으로 표시돼요",
+  "item.relicmod.goblin_staff.lore1": "§8고블린 주술사의 지팡이. 수정의 색에 따라 저주, 투지, 속박의 힘이 깃들어요.",
   "item.relicmod.goblin_staff.cooldown": "§c%s초 뒤에 다시 쓸 수 있어요",
   "item.relicmod.goblin_gauntlet": "오크 건틀릿",
   "item.relicmod.goblin_gauntlet.ability1": "§e우클릭§7: 땅 내려치기 (충격파 + 지면 진동, 쿨타임 8초)",
@@ -45,5 +45,9 @@
   "item.relicmod.goblin_club.ability1": "§7맞은 상대를 크게 밀쳐내는 묵직한 한 방",
   "item.relicmod.goblin_club.lore1": "§8일반 고블린이 휘두르는 가시 박힌 나무 곤봉.",
   "item.relicmod.goblin_staff.nobind": "§c속박할 대상이 없어요",
-  "effect.relicmod.binding": "속박"
+  "effect.relicmod.binding": "속박",
+  "item.relicmod.goblin_staff.mode0": "§c저주 §7(빨강): 저주 구체를 날려요",
+  "item.relicmod.goblin_staff.mode1": "§e투지 §7(노랑): 나와 아군을 강화해요",
+  "item.relicmod.goblin_staff.mode2": "§d속박 §7(보라): 조준한 곳의 적을 사슬로 묶어요",
+  "item.relicmod.goblin_staff.current": "§7현재 기술: %s"
 }

@@ -1,16 +1,15 @@
 package com.example.relicmod.effect;
 
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.block.Blocks;
+import org.joml.Vector3f;
 
-/** 속박: 덩굴에 묶여 걷지도 뛰지도 못해요 (공격은 할 수 있어요). 점프는 BindingEvents에서 막아요 */
+/** 속박: 사슬에 묶여 걷지도 뛰지도 못해요 (공격은 할 수 있어요). 점프는 BindingEvents에서 막아요 */
 public class BindingEffect extends MobEffect {
     public BindingEffect() {
         super(MobEffectCategory.HARMFUL, 0x4F7A2B);
@@ -29,9 +28,10 @@ public class BindingEffect extends MobEffect {
     @Override
     public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (entity.level() instanceof ServerLevel level) {   // 발목을 감은 덩굴/잎사귀
-            double w = entity.getBbWidth() * 0.45D;
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()),
-                    entity.getX(), entity.getY() + 0.15D, entity.getZ(), 3, w, 0.1D, w, 0.02D);
+            double w = entity.getBbWidth() * 0.4D;   // 몸을 감은 쇠사슬에서 반짝이는 먼지
+            level.sendParticles(new DustParticleOptions(new Vector3f(0.62F, 0.64F, 0.70F), 0.9F),
+                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.5D, entity.getZ(),
+                    2, w, entity.getBbHeight() * 0.4D, w, 0.0D);
         }
     }
 }

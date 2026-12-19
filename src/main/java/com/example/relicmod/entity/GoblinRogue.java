@@ -38,6 +38,8 @@ import java.util.EnumSet;
 public class GoblinRogue extends AbstractGoblin {
     private int fleeTicks;
     private int dashCooldown = 40;
+    private int strikeTicks;   // 파고들어 공격하는 시간 (이때는 맴돌지 않고 곧장 때려요)
+    private int stalkTicks;    // 빈틈을 노리며 맴도는 시간
 
     public GoblinRogue(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -61,7 +63,12 @@ public class GoblinRogue extends AbstractGoblin {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FreeFleeGoal(this, 1.45D));
         this.goalSelector.addGoal(2, new AutonomousDashGoal(this));
-        this.goalSelector.addGoal(3, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D));
+        this.goalSelector.addGoal(3, new CircleStrafeGoal(this, 1.3D, 3.0D, 9.0D) {
+            @Override
+            public boolean canUse() {
+                return GoblinRogue.this.stalkTicks > 0 && super.canUse();   // 노리는 시간에만 맴돌아요
+            }
+        });
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.35, false));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.9));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -94,11 +101,18 @@ public class GoblinRogue extends AbstractGoblin {
     @Override
     public void aiStep() {
         if (this.dashCooldown > 0) this.dashCooldown--;
+        if (this.strikeTicks > 0) this.strikeTicks--;
+        if (this.stalkTicks > 0) this.stalkTicks--;
+        if (this.getTarget() != null && this.strikeTicks <= 0 && this.stalkTicks <= 0) {
+            // 65%는 곧장 파고들어 때리고, 35%는 잠깐 맴돌며 노려요
+            if (this.random.nextFloat() < 0.65F) this.strikeTicks = 50 + this.random.nextInt(50);
+            else this.stalkTicks = 30 + this.random.nextInt(30);
+        }
 
         // 가끔 싸우다 말고 슬쩍 물러나요
         LivingEntity target = this.getTarget();
         if (target != null && this.fleeTicks <= 0 && this.distanceToSqr(target) < 16.0D
-                && this.random.nextInt(120) == 0) {
+                && this.random.nextInt(320) == 0) {
             this.fleeTicks = 10 + this.random.nextInt(15);
         }
         super.aiStep();
@@ -111,7 +125,7 @@ public class GoblinRogue extends AbstractGoblin {
         if (hit) {
             if (this.isLowHealth()) {
                 this.fleeTicks = 40 + this.random.nextInt(40);
-            } else if (this.random.nextFloat() < 0.2F) {
+            } else if (this.random.nextFloat() < 0.08F) {
                 this.fleeTicks = 15 + this.random.nextInt(25);
             }
         }
@@ -122,7 +136,7 @@ public class GoblinRogue extends AbstractGoblin {
     public boolean hurt(DamageSource source, float amount) {
         boolean result = super.hurt(source, amount);
         if (result && source.getEntity() instanceof Player
-                && this.random.nextFloat() < (this.isLowHealth() ? 0.7F : 0.2F)) {
+                && this.random.nextFloat() < (this.isLowHealth() ? 0.7F : 0.1F)) {
             this.fleeTicks = Math.max(this.fleeTicks, 20 + this.random.nextInt(30));
         }
         return result;
@@ -163,7 +177,7 @@ public class GoblinRogue extends AbstractGoblin {
             }
             double dist = mob.distanceTo(target);
             // 매 판단마다 1/10 확률로만 시도해요 → 대쉬를 쓰지 않고 지나가는 때도 많아요
-            return dist >= 1.5D && dist <= 10.0D && mob.getRandom().nextInt(10) == 0;
+            return dist >= 1.5D && dist <= 10.0D && mob.getRandom().nextInt(18) == 0;
         }
 
         @Override
@@ -185,15 +199,17 @@ public class GoblinRogue extends AbstractGoblin {
             Vec3 side = new Vec3(-forward.z, 0.0D, forward.x);
 
             // 상황별 가중치로 대쉬 종류 선택
-            double wToward = low ? 0.0D : Mth_clamp(dist - 3.0D, 0.0D, 6.0D);          // 멀수록 파고들기
-            double wSide = (dist >= 2.0D && dist <= 9.0D) ? 3.0D : 0.0D;               // 옆으로 피하기/돌기
-            double wAway = (dist < 4.5D ? 2.0D : 0.0D) + (low ? 6.0D : 0.0D);          // 가깝거나 위험하면 빠지기
+            boolean striking = mob.strikeTicks > 0;
+            double wToward = low ? 0.0D : Mth_clamp(dist - 3.0D, 0.0D, 6.0D) * (striking ? 2.0D : 1.0D);   // 멀수록 파고들기
+            double wSide = (!striking && dist >= 2.0D && dist <= 9.0D) ? 2.0D : 0.0D;                       // 노릴 때만 옆으로 돌기
+            double wAway = (!striking && dist < 3.0D ? 1.0D : 0.0D) + (low ? 6.0D : 0.0D);                  // 위험할 때만 빠지기
             double total = wToward + wSide + wAway;
             if (total <= 0.0D) return;
 
             double roll = mob.getRandom().nextDouble() * total;
             if (roll < wToward) {
                 mob.dash(forward, 0.95D);
+                mob.strikeTicks = Math.max(mob.strikeTicks, 40);   // 파고든 뒤에는 곧장 공격해요
             } else if (roll < wToward + wSide) {
                 double sign = mob.getRandom().nextBoolean() ? 1.0D : -1.0D;
                 // 옆으로 + 살짝 앞쪽으로 빗겨 들어가 원을 그리듯이
@@ -204,7 +220,7 @@ public class GoblinRogue extends AbstractGoblin {
                 mob.dash(new Vec3(away.x * Math.cos(rot) - away.z * Math.sin(rot), 0.0D,
                         away.x * Math.sin(rot) + away.z * Math.cos(rot)), 0.95D);
             }
-            mob.dashCooldown = 30 + mob.getRandom().nextInt(60); // 1.5~4.5초 간격
+            mob.dashCooldown = 70 + mob.getRandom().nextInt(90); // 3.5~8초 간격
         }
 
         private static double Mth_clamp(double v, double lo, double hi) {

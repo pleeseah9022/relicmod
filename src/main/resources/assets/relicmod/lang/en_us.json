@@ -30,10 +30,10 @@
   "item.relicmod.goblin_shaman_spawn_egg": "Goblin Shaman Spawn Egg",
   "entity.relicmod.goblin_shaman": "Goblin Shaman",
   "entity.relicmod.curse_bolt": "Curse Orb",
-  "item.relicmod.goblin_staff.ability1": "§eRight-click§7: fire a curse orb (slowness, weakness or blindness)",
-  "item.relicmod.goblin_staff.ability2": "§eSneak + Right-click§7: rally - speed & strength for you and allies (15s cooldown)",
-  "item.relicmod.goblin_staff.ability3": "§eHold right-click§7: Bind - enemies around where you aim are tangled in vines and can't move for 3s (20s cooldown)",
-  "item.relicmod.goblin_staff.lore1": "§8The Goblin Shaman's staff, carrying the power of curses, fury, and binding.",
+  "item.relicmod.goblin_staff.ability1": "§eShift + right-click§7: Switch skill (the staff crystal changes color)",
+  "item.relicmod.goblin_staff.ability2": "§eRight-click§7: Use the current skill - §cRed§7 curse bolt / §eYellow§7 rally / §dPurple§7 bind enemies in chains",
+  "item.relicmod.goblin_staff.ability3": "§7Cooldowns: curse 2s / rally 15s / bind 20s. Your target and area are shown as colored rings",
+  "item.relicmod.goblin_staff.lore1": "§8The Goblin Shaman's staff. The crystal's color decides curse, rally, or binding.",
   "item.relicmod.goblin_staff.cooldown": "§cReady in %ss",
   "item.relicmod.goblin_gauntlet": "Orc Gauntlet",
   "item.relicmod.goblin_gauntlet.ability1": "§eRight-click§7: ground slam (shockwave + tremor, 8s cooldown)",
@@ -45,5 +45,9 @@
   "item.relicmod.goblin_club.ability1": "§7A heavy blow that knocks enemies far back",
   "item.relicmod.goblin_club.lore1": "§8The spiked wooden club swung by common goblins.",
   "item.relicmod.goblin_staff.nobind": "§cNothing to bind there",
-  "effect.relicmod.binding": "Bound"
+  "effect.relicmod.binding": "Bound",
+  "item.relicmod.goblin_staff.mode0": "§cCurse §7(red): hurl a curse bolt",
+  "item.relicmod.goblin_staff.mode1": "§eRally §7(yellow): empower you and your allies",
+  "item.relicmod.goblin_staff.mode2": "§dBind §7(purple): chain enemies where you aim",
+  "item.relicmod.goblin_staff.current": "§7Current skill: %s"
 }

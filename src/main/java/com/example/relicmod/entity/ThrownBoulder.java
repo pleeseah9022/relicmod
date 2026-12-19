@@ -2,6 +2,7 @@ package com.example.relicmod.entity;
 
 import com.example.relicmod.ShakeState;
 import com.example.relicmod.registry.ModEntities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
@@ -55,6 +60,7 @@ public class ThrownBoulder extends ThrowableProjectile {
         super.onHit(result);
         Level level = this.level();
         if (level instanceof ServerLevel server) {
+            craterAt(server, result.getLocation());
             AABB box = this.getBoundingBox().inflate(2.2D);
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box, e -> !isFriendly(e))) {
                 if (victim.distanceTo(this) > 2.6F) continue;
@@ -70,6 +76,32 @@ public class ThrownBoulder extends ThrowableProjectile {
                     SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8F, 0.8F);
             level.broadcastEntityEvent(this, (byte) 121); // 클라이언트: 작은 화면 흔들림
             this.discard();
+        }
+    }
+
+    /** 바위가 떨어진 자리에만 구덩이가 파여요 (땅 내려치기는 지형을 부수지 않아요) */
+    private void craterAt(ServerLevel server, Vec3 center) {
+        Entity owner = this.getOwner();
+        boolean byMob = owner instanceof AbstractGoblin;
+        if (byMob && !server.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;   // 몹 griefing 규칙을 따라요
+        BlockPos origin = BlockPos.containing(center);
+        int destroyed = 0;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -2; dy <= 1; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (destroyed >= 36) return;
+                    double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (d > 2.3D || (d > 1.6D && this.random.nextFloat() < 0.5F)) continue;   // 가장자리는 울퉁불퉁하게
+                    BlockPos pos = origin.offset(dx, dy, dz);
+                    BlockState state = server.getBlockState(pos);
+                    if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) continue;
+                    float hardness = state.getDestroySpeed(server, pos);
+                    if (hardness < 0.0F || hardness > 6.0F) continue;                       // 기반암/흑요석 같은 건 그대로
+                    if (owner instanceof Player p && !server.mayInteract(p, pos)) continue; // 보호 구역 존중
+                    server.destroyBlock(pos, !byMob, owner);                                // 오크가 던지면 아이템은 안 떨어져요
+                    destroyed++;
+                }
+            }
         }
     }
 

@@ -4,7 +4,11 @@ import com.example.relicmod.RelicMod;
 import com.example.relicmod.entity.*;
 import com.example.relicmod.registry.ModEntities;
 import com.example.relicmod.registry.ModItems;
+import com.example.relicmod.item.GoblinStaffItem;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -12,6 +16,13 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = RelicMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
+
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        // 지팡이 모델이 기술(모드)에 따라 바뀌어요: 0 = 빨강(저주), 0.5 = 노랑(투지), 1 = 보라(속박)
+        event.enqueueWork(() -> ItemProperties.register(ModItems.GOBLIN_STAFF.get(), new ResourceLocation(RelicMod.MODID, "mode"),
+                (stack, level, entity, seed) -> GoblinStaffItem.getMode(stack) * 0.5F));
+    }
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

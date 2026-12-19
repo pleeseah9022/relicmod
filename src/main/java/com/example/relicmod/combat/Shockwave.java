@@ -7,15 +7,13 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -25,15 +23,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * 땅 내려치기 충격파: 피해 + 밀쳐내기 + 소리/파편 + 화면 흔들림 + 지면 블록이 물결처럼 튀어 오르는 효과.
- * 오크 고블린과 플레이어의 고블린 방망이가 똑같이 사용해요.
+ * 땅 내려치기 충격파: 피해 + 밀쳐내기 + 소리/파편 + 오래 가는 화면 흔들림(지진) + 바깥으로 퍼지는 먼지 물결.
+ * 지형은 부수지 않아요. (블록이 부서지는 건 바위가 떨어진 자리뿐이에요)
+ * 오크 고블린과 플레이어의 오크 건틀릿이 똑같이 사용해요.
  */
 @Mod.EventBusSubscriber(modid = RelicMod.MODID)
 public final class Shockwave {
@@ -55,14 +52,12 @@ public final class Shockwave {
         if (below.isAir()) {
             below = Blocks.DIRT.defaultBlockState();
         }
-        for (double radius : new double[]{1.5D, 3.0D, 4.5D}) {
+        for (double radius : new double[]{1.0D, 2.0D}) {   // 내려친 자리에서 먼지가 확 퍼져요
             for (int i = 0; i < 16; i++) {
                 double angle = i * Math.PI / 8.0D;
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below),
-                        source.getX() + Math.cos(angle) * radius,
-                        source.getY() + 0.1D,
-                        source.getZ() + Math.sin(angle) * radius,
-                        3, 0.15D, 0.1D, 0.15D, 0.08D);
+                        source.getX() + Math.cos(angle) * radius, source.getY() + 0.1D, source.getZ() + Math.sin(angle) * radius,
+                        4, 0.15D, 0.1D, 0.15D, 0.12D);
             }
         }
 
@@ -86,7 +81,7 @@ public final class Shockwave {
         }
 
         WAVES.add(new Wave(level, source.blockPosition()));
-        ModNetwork.sendShake(level, source.position(), 14);
+        ModNetwork.sendShake(level, source.position(), 26);   // 지진처럼 길게 흔들려요
     }
 
     @SubscribeEvent
@@ -108,7 +103,7 @@ public final class Shockwave {
         WAVES.clear();
     }
 
-    /** 내려친 자리에서 2틱마다 한 겹씩 바깥(반경 1→4칸)으로 퍼지는 블록 물결 */
+    /** 2틱마다 한 겹씩 바깥(반경 1→5칸)으로 퍼지는 먼지/파편 물결 + 마지막에 작은 여진. 블록은 그대로예요 */
     private static final class Wave {
         private final ServerLevel level;
         private final BlockPos origin;
@@ -123,61 +118,48 @@ public final class Shockwave {
         private void step() {
             if (this.tick % 2 == 0) {
                 int ring = this.tick / 2 + 1;
-                if (ring <= 4) {
-                    launchRing(ring);
+                if (ring <= 5) {
+                    emitRing(ring);
                 }
             }
+            if (this.tick == 14) {   // 여진
+                ModNetwork.sendShake(level, Vec3.atCenterOf(origin), 10);
+                level.playSound(null, origin, SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 0.8F, 0.5F);
+            }
             this.tick++;
-            if (this.tick > 10) {
+            if (this.tick > 16) {
                 this.done = true;
             }
         }
 
-        private void launchRing(int radius) {
-            // 몹 griefing 규칙이 꺼져 있으면 지형은 건드리지 않아요
-            if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
-
-            Set<BlockPos> used = new HashSet<>();
-            int count = radius * 6;
+        private void emitRing(int radius) {
+            int count = radius * 8;
             for (int i = 0; i < count; i++) {
                 double angle = 2.0D * Math.PI * i / count;
-                int x = origin.getX() + (int) Math.round(Math.cos(angle) * radius);
-                int z = origin.getZ() + (int) Math.round(Math.sin(angle) * radius);
-                BlockPos ground = findGround(x, origin.getY() - 1, z);
-                if (ground == null || !used.add(ground)) continue;
-
-                // 위에 누가 서 있으면 건너뛰어요 (블록이 다시 내려앉으며 끼는 일을 막아요)
-                AABB above = new AABB(ground.above()).inflate(0.1D, 0.5D, 0.1D);
-                if (!level.getEntitiesOfClass(LivingEntity.class, above).isEmpty()) continue;
-
+                double x = origin.getX() + 0.5D + Math.cos(angle) * radius;
+                double z = origin.getZ() + 0.5D + Math.sin(angle) * radius;
+                BlockPos ground = findGround(Mth.floor(x), origin.getY() - 1, Mth.floor(z));
+                if (ground == null) continue;
                 BlockState state = level.getBlockState(ground);
-                FallingBlockEntity block = FallingBlockEntity.fall(level, ground, state);
-                block.dropItem = false;
-                block.setDeltaMovement(0.0D,
-                        0.28D - radius * 0.03D + level.getRandom().nextDouble() * 0.08D, 0.0D);
-                block.hurtMarked = true;
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                        x, ground.getY() + 1.05D, z, 3, 0.2D, 0.05D, 0.2D, 0.18D);
+                if (i % 3 == 0) {
+                    level.sendParticles(ParticleTypes.POOF, x, ground.getY() + 1.1D, z, 1, 0.1D, 0.05D, 0.1D, 0.02D);
+                }
             }
+            level.playSound(null, origin, SoundEvents.GRAVEL_BREAK, SoundSource.HOSTILE, 0.7F, 0.5F + 0.1F * radius);
         }
 
         private BlockPos findGround(int x, int baseY, int z) {
             for (int dy = 1; dy >= -2; dy--) {
                 BlockPos pos = new BlockPos(x, baseY + dy, z);
-                if (canLaunch(pos)) return pos;
+                BlockState s = level.getBlockState(pos);
+                if (!s.isAir() && !s.is(BlockTags.LEAVES) && s.getFluidState().isEmpty()
+                        && level.getBlockState(pos.above()).isAir()) {
+                    return pos;
+                }
             }
             return null;
-        }
-
-        /** 튀어 오를 수 있는 '지표면의 단단한 일반 블록'인지 */
-        private boolean canLaunch(BlockPos pos) {
-            BlockState s = level.getBlockState(pos);
-            if (s.isAir() || s.hasBlockEntity() || s.getBlock() instanceof FallingBlock
-                    || s.is(BlockTags.LEAVES)) {
-                return false;
-            }
-            if (s.getDestroySpeed(level, pos) < 0 || !s.isCollisionShapeFullBlock(level, pos)) {
-                return false;
-            }
-            return level.getBlockState(pos.above()).isAir();
         }
     }
 }

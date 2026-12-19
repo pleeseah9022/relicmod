@@ -37,7 +37,7 @@ import java.util.EnumSet;
 
 /**
  * 오크 고블린: 느리지만 단단한 탱커.
- *  - 땅 내려치기(Shockwave): 화면 흔들림 + 지면 블록 물결 + 범위 피해
+ *  - 땅 내려치기(Shockwave): 지진 같은 화면 흔들림 + 먼지 물결 + 범위 피해 (지형은 부수지 않아요)
  *  - 내려친 직후 땅에서 큰 바위를 뽑아 머리 위로 들어 던짐
  *  - 플레이어가 멀리 떨어지면 바위로 견제
  */
@@ -119,6 +119,8 @@ public class GoblinBrute extends AbstractGoblin {
         return this.entityData.get(STATE) == STATE_THROW;
     }
 
+    private int slamImpactIn;   // 충격파가 터질 때까지 남은 틱 (주먹이 땅에 닿는 순간에 맞춰요)
+
     private void setState(int state) {
         this.entityData.set(STATE, state);
     }
@@ -155,6 +157,10 @@ public class GoblinBrute extends AbstractGoblin {
         super.aiStep();
         if (this.slamCooldown > 0) this.slamCooldown--;
         if (this.rockCooldown > 0) this.rockCooldown--;
+        if (!this.level().isClientSide && this.slamImpactIn > 0 && --this.slamImpactIn == 0
+                && this.level() instanceof ServerLevel impactLevel) {
+            Shockwave.slam(impactLevel, this, 6.0F, e -> !(e instanceof AbstractGoblin));
+        }
         if (!this.level().isClientSide && this.actionAnimTicks > 0 && --this.actionAnimTicks == 0) {
             int s = this.entityData.get(STATE);
             if (s == STATE_SLAM || s == STATE_THROW) {
@@ -225,14 +231,12 @@ public class GoblinBrute extends AbstractGoblin {
 
         private void slam() {
             mob.setState(STATE_SLAM);
-            mob.actionAnimTicks = 9;
-            mob.swing(InteractionHand.MAIN_HAND);   // 방망이를 내리찍는 동작
+            mob.actionAnimTicks = 10;
+            mob.swing(InteractionHand.MAIN_HAND);   // 내리찍는 동작
             mob.slamCooldown = 160 + mob.getRandom().nextInt(60); // 8~11초마다
             mob.rockPending = true;                                // 이어서 바위 던지기
 
-            if (mob.level() instanceof ServerLevel server) {
-                Shockwave.slam(server, mob, 6.0F, e -> !(e instanceof AbstractGoblin));
-            }
+            mob.slamImpactIn = 3;   // 주먹이 땅에 닿는 약 0.15초 뒤에 충격파가 터져요
         }
     }
 
